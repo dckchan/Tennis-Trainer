@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Tennis Trainer Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0e0d;--card:#111916;--card2:#162019;--sf:#1a2520;--ac:#4afa82;--acd:#2cb85a;--acg:rgba(74,250,130,.15);--acs:rgba(74,250,130,.3);--or:#e87e24;--rd:#d94545;--t1:#eaf5ef;--t2:#8fa898;--t3:#5a7565;--bd:#243d2e;--bl:#1e3228;--r:14px;--rs:8px;--tr:.3s cubic-bezier(.4,0,.2,1)}
+body.light{--bg:#f0f4f2;--card:#ffffff;--card2:#f7faf8;--sf:#e8eeeb;--ac:#1a8c3e;--acd:#15743a;--acg:rgba(26,140,62,.1);--acs:rgba(26,140,62,.2);--or:#c06818;--rd:#c03030;--t1:#1a2520;--t2:#4a6555;--t3:#7a9585;--bd:#c5d8cc;--bl:#d8e6dd}
+*{margin:0;padding:0;box-sizing:border-box}html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t1);overflow-x:hidden;min-height:100vh}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+/* ── HEADER: sticky, not fixed ── */
+.header{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--bl)}
+body.light .header{background:var(--bg)}
+body.light .modal-close{background:rgba(255,255,255,.7);border-color:var(--bd);color:var(--t1)}
+.header-top{display:flex;align-items:center;justify-content:space-between;padding:8px 12px}
+.nav-logo{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--ac);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.nav-logo svg{width:30px;height:30px;flex-shrink:0}
+.nav-logo .logo-text{display:flex;flex-direction:column;line-height:1.05}
+.nav-logo .logo-sub{font-family:'DM Sans',sans-serif;font-size:6.5px;letter-spacing:2px;color:var(--t3);font-weight:600;text-transform:uppercase}
+.nav-logo .logo-credit{font-family:'DM Sans',sans-serif;font-size:7.5px;color:var(--t3);font-style:italic;font-weight:400;letter-spacing:.3px;margin-top:1px}
+.nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.live-clock{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1.5px;color:var(--ac);display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+.live-clock .clock-date{font-size:8px;color:var(--t3);letter-spacing:.8px}
+.theme-toggle{width:44px;height:24px;border-radius:12px;background:var(--sf);border:1px solid var(--bd);cursor:pointer;position:relative;transition:var(--tr);flex-shrink:0}
+.theme-toggle::after{content:'🌙';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:10px;transition:var(--tr);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+body.light .theme-toggle::after{content:'☀️';left:22px}
+/* ── TAB BAR: always visible, horizontally scrollable ── */
+.tab-bar{display:flex;gap:3px;padding:4px 10px 8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}
+.tab-bar::-webkit-scrollbar{display:none}
+.nav-link{padding:7px 12px;border-radius:8px;font-size:11px;font-weight:600;color:var(--t2);cursor:pointer;transition:var(--tr);border:none;background:var(--sf);white-space:nowrap;letter-spacing:.5px;flex-shrink:0}
+.nav-link:hover,.nav-link.active{color:var(--ac);background:var(--acg)}
+.btn-save-file{background:linear-gradient(135deg,var(--acd),var(--ac));color:var(--bg);border:none;border-radius:var(--rs);padding:14px 28px;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;cursor:pointer;transition:var(--tr);box-shadow:0 4px 20px var(--acg);display:inline-flex;align-items:center;gap:8px}
+.btn-save-file:hover{transform:translateY(-2px);box-shadow:0 8px 30px var(--acs)}
+.save-note{font-size:11px;color:var(--t3);margin-top:6px;font-style:italic}
+.undo-bar{position:fixed;bottom:20px;right:20px;z-index:1001;display:flex;gap:6px}
+.undo-btn{width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--bd);color:var(--t2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:var(--tr);box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.undo-btn:hover:not(:disabled){color:var(--ac);border-color:var(--acd)}.undo-btn:disabled{opacity:.3;cursor:default}
+.toast{position:fixed;bottom:76px;right:20px;z-index:1002;background:var(--ac);color:var(--bg);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;transform:translateY(20px);opacity:0;transition:all .3s ease;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.app{padding-top:0}
+.section{display:none;padding:28px 24px;max-width:1280px;margin:0 auto;animation:fu .4s ease}
+.section.active{display:block}
+@keyframes fu{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-header{margin-bottom:28px}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:38px;letter-spacing:3px;line-height:1.1;background:linear-gradient(135deg,var(--t1),var(--ac));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.section-subtitle{color:var(--t3);font-size:13px;margin-top:6px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:0;cursor:pointer;transition:var(--tr);position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--ac),transparent);opacity:0;transition:var(--tr)}
+.card:hover{background:var(--card2);border-color:var(--bd);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.card:hover::before{opacity:1}
+.card-thumb{width:100%;height:140px;object-fit:cover;border-radius:var(--r) var(--r) 0 0;background:var(--sf);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.card-thumb svg{width:100%;height:100%}
+.card-thumb .play-badge{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.7);color:var(--ac);font-size:10px;padding:3px 8px;border-radius:12px;font-weight:600;display:flex;align-items:center;gap:4px}
+.card-body{padding:18px}
+.card-icon{width:36px;height:36px;border-radius:10px;background:var(--acg);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px}
+.card-title{font-weight:600;font-size:14px;margin-bottom:5px}
+.card-desc{font-size:11px;color:var(--t2);line-height:1.6}
+.card-tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.5px;margin-top:10px}
+.tag-beginner{background:rgba(74,250,130,.12);color:var(--ac)}.tag-intermediate{background:rgba(232,126,36,.12);color:var(--or)}.tag-advanced{background:rgba(217,69,69,.12);color:var(--rd)}
+/* Dashboard */
+.dash-hero{background:linear-gradient(135deg,var(--card),var(--sf));border:1px solid var(--bl);border-radius:20px;padding:36px;margin-bottom:24px;position:relative;overflow:hidden}
+.dash-hero::after{content:'';position:absolute;right:-80px;top:-80px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,var(--acg),transparent 70%);pointer-events:none}
+.dash-greeting{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:2px;margin-bottom:6px}.dash-greeting span{color:var(--ac)}
+.dash-message{color:var(--t2);font-size:13px;max-width:500px;line-height:1.6}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.stat-card{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:18px;text-align:center}
+.stat-value{font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--ac);line-height:1;margin-bottom:4px}
+.stat-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1.2px;font-weight:600}
+.progress-ring-container{display:flex;align-items:center;gap:24px;background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:24px;margin-bottom:24px}
+.progress-ring svg{transform:rotate(-90deg)}.progress-ring circle{fill:none;stroke-width:8}.progress-ring .bg{stroke:var(--bd)}.progress-ring .fg{stroke:var(--ac);stroke-linecap:round;transition:stroke-dashoffset 1.2s ease}
+.progress-info h3{font-size:16px;margin-bottom:6px}.progress-info p{color:var(--t2);font-size:12px;line-height:1.6}
+.drill-log{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:22px;margin-bottom:24px}
+.drill-entry{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--bl)}
+.drill-entry:last-child{border-bottom:none}
+.drill-check{width:22px;height:22px;border-radius:6px;border:2px solid var(--bd);cursor:pointer;transition:var(--tr);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700}
+.drill-check.checked{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+.drill-name{font-size:13px;flex:1}.drill-name.task-done{text-decoration:line-through;color:var(--t3)}
+.drill-duration{font-size:11px;color:var(--t3)}
+.drill-del{width:20px;height:20px;border-radius:50%;border:1px solid var(--bd);background:none;color:var(--t3);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;transition:var(--tr);flex-shrink:0}
+.drill-del:hover{color:var(--rd);border-color:var(--rd)}
+.add-drill-row{display:flex;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--bl)}
+.add-drill-input{flex:1;background:var(--sf);border:1px solid var(--bd);border-radius:var(--rs);padding:10px 14px;color:var(--t1);font-family:inherit;font-size:13px;outline:none}
+.add-drill-input:focus{border-color:var(--acd)}
+.add-drill-dur{width:70px;background:var(--sf);border:1px solid var(--bd);border-radius:var(--rs);padding:10px;color:var(--t1);font-family:inherit;font-size:13px;outline:none;text-align:center}
+.add-drill-btn{background:var(--ac);color:var(--bg);border:none;border-radius:var(--rs);padding:10px 16px;cursor:pointer;font-weight:700;font-size:14px;transition:var(--tr)}
+.add-drill-btn:hover{background:#6aff9e}
+.timer-container{background:var(--card);border:1px solid var(--bl);border-radius:20px;padding:32px;text-align:center;margin-bottom:24px}
+.timer-display{font-family:'Bebas Neue',sans-serif;font-size:80px;letter-spacing:4px;color:var(--ac);line-height:1;margin:16px 0;text-shadow:0 0 40px var(--acs)}
+.timer-label{font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px}
+.timer-controls{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.timer-btn{padding:10px 24px;border-radius:var(--rs);border:1px solid var(--bd);background:var(--sf);color:var(--t1);font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1.5px;cursor:pointer;transition:var(--tr)}
+.timer-btn:hover{border-color:var(--acd);color:var(--ac)}
+.timer-btn.active{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.preset-btns{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.preset-btn{padding:5px 14px;border-radius:20px;border:1px solid var(--bd);background:none;color:var(--t2);font-size:11px;cursor:pointer;transition:var(--tr)}
+.preset-btn:hover{border-color:var(--acd);color:var(--ac)}
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(10px);z-index:2000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--bd);border-radius:20px;max-width:720px;width:100%;max-height:90vh;overflow-y:auto;padding:0;animation:fu .3s ease;position:relative}
+.modal-close{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);color:#fff;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:var(--tr);z-index:10}
+.modal-close:hover{color:var(--ac);border-color:var(--ac)}
+.modal-hero{width:100%;position:relative;overflow:hidden;border-radius:20px 20px 0 0}
+.modal-hero svg{width:100%;height:200px;display:block}
+.modal-hero-video{width:100%;aspect-ratio:16/9;border-radius:20px 20px 0 0;background:#000}
+.modal-hero-video iframe{width:100%;height:100%;border:none;border-radius:20px 20px 0 0}
+.modal-vid-link{display:inline-flex;align-items:center;gap:8px;background:var(--rd);color:#fff;padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;margin-top:12px;transition:var(--tr);cursor:pointer;border:none;font-family:inherit}
+.modal-vid-link:hover{background:#e55b5b;transform:translateY(-1px)}
+.modal-vid-link.yt{background:#ff0000}
+.modal-vid-link.yt:hover{background:#cc0000}
+.modal-pad{padding:28px 32px 32px}
+.modal h2{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;margin-bottom:8px}
+.modal .badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;background:var(--acg);color:var(--ac);margin-bottom:16px}
+.modal h4{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ac);margin:20px 0 10px}
+.modal p,.modal li{font-size:13px;color:var(--t2);line-height:1.7}
+.modal ul{padding-left:18px}.modal li{margin-bottom:5px}
+.step-list{counter-reset:steps;list-style:none;padding:0}
+.step-list li{counter-increment:steps;padding:10px 0 10px 42px;position:relative;border-bottom:1px solid var(--bl)}
+.step-list li:last-child{border-bottom:none}
+.step-list li::before{content:counter(steps);position:absolute;left:0;top:10px;width:26px;height:26px;border-radius:50%;background:var(--acg);color:var(--ac);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center}
+.video-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--sf);border-radius:10px;padding:4px;width:fit-content}
+.tab-btn{padding:8px 18px;border-radius:8px;border:none;background:none;color:var(--t3);font-size:12px;font-weight:500;cursor:pointer;transition:var(--tr)}
+.tab-btn.active{background:var(--card);color:var(--ac)}
+.tab-content{display:none}.tab-content.active{display:block;animation:fu .3s ease}
+/* Workout plan */
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:24px}
+.plan-day{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:18px;transition:var(--tr);cursor:pointer}
+.plan-day:hover{border-color:var(--acd);box-shadow:0 0 20px var(--acg)}
+.plan-day.today{border-color:var(--ac);background:linear-gradient(135deg,var(--card),rgba(74,250,130,.05))}
+.plan-day-label{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;color:var(--t3);margin-bottom:6px}
+.plan-day.today .plan-day-label{color:var(--ac)}
+.plan-day-title{font-weight:600;font-size:13px;margin-bottom:8px}
+.plan-day-tasks{list-style:none;font-size:11px;color:var(--t2)}
+.plan-day-tasks li{padding:3px 0;display:flex;align-items:center;gap:6px}
+.plan-day-tasks li::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--acd);flex-shrink:0}
+/* Court */
+.court-viz{background:var(--card);border:1px solid var(--bl);border-radius:20px;padding:24px;margin-bottom:24px}
+.court-svg{width:100%;max-width:480px;margin:0 auto;display:block}
+.court-controls{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.court-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--bd);background:none;color:var(--t2);font-size:11px;cursor:pointer;transition:var(--tr);font-weight:500}
+.court-btn:hover,.court-btn.active{border-color:var(--acd);color:var(--ac);background:var(--acg)}
+/* Profile */
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.form-group{display:flex;flex-direction:column;gap:5px}.form-group.full{grid-column:1/-1}
+.form-label{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--t3)}
+.form-input,.form-select{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rs);padding:11px 14px;color:var(--t1);font-family:inherit;font-size:13px;transition:var(--tr);outline:none}
+.form-input:focus,.form-select:focus{border-color:var(--acd);box-shadow:0 0 0 3px var(--acg)}
+.form-select option{background:var(--card)}
+.btn-primary{background:var(--ac);color:var(--bg);border:none;border-radius:var(--rs);padding:13px 28px;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;cursor:pointer;transition:var(--tr)}
+.btn-primary:hover{background:#6aff9e;box-shadow:0 0 30px var(--acs);transform:translateY(-2px)}
+.btn-danger{background:var(--rd)}.btn-danger:hover{background:#e55b5b}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap}
+/* Progress */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart-container{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:22px;margin-bottom:24px}
+.chart-title{font-size:13px;font-weight:600;margin-bottom:16px}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:140px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.bar{width:100%;max-width:32px;border-radius:4px 4px 0 0;background:linear-gradient(to top,var(--acd),var(--ac));transition:height 1s ease;min-height:4px}
+.bar-label{font-size:9px;color:var(--t3);text-transform:uppercase}
+.skill-bar-container{margin-bottom:12px}.skill-bar-header{display:flex;justify-content:space-between;margin-bottom:5px}
+.skill-bar-name{font-size:12px;font-weight:500}.skill-bar-value{font-size:11px;color:var(--ac);font-weight:600}
+.skill-bar{height:6px;background:var(--bd);border-radius:3px;overflow:hidden}
+.skill-bar-fill{height:100%;background:linear-gradient(90deg,var(--acd),var(--ac));border-radius:3px;transition:width 1.2s ease;width:0}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.badge-card{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:16px;text-align:center;transition:var(--tr)}
+.badge-card.unlocked{border-color:var(--acd);box-shadow:0 0 20px var(--acg)}.badge-card.locked{opacity:.4}
+.badge-icon{font-size:28px;margin-bottom:8px}.badge-name{font-size:11px;font-weight:600;margin-bottom:3px}.badge-desc{font-size:9px;color:var(--t3)}
+.session-log{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:22px;margin-bottom:24px}
+.session-log h3{font-size:14px;margin-bottom:14px}
+.log-entry{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--bl);font-size:12px}
+.log-entry:last-child{border-bottom:none}
+.log-date{color:var(--ac);font-weight:600;width:90px;flex-shrink:0}.log-detail{color:var(--t2);flex:1}.log-xp{color:var(--or);font-weight:600}
+.log-empty{color:var(--t3);font-size:12px;font-style:italic;padding:16px 0}
+/* Sound Selector */
+.sound-selector{margin-top:14px;padding-top:14px;border-top:1px solid var(--bl)}
+.sound-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--t3);font-weight:600;display:block;margin-bottom:8px}
+.sound-options{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.sound-btn{padding:6px 12px;border-radius:20px;border:1px solid var(--bd);background:none;color:var(--t2);font-size:11px;cursor:pointer;transition:var(--tr);font-family:inherit}
+.sound-btn:hover{border-color:var(--acd);color:var(--ac)}
+.sound-btn.active{border-color:var(--ac);color:var(--ac);background:var(--acg)}
+/* Clock & Theme */
+.nav-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.live-clock{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1.5px;color:var(--ac);display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+.live-clock .clock-time{font-size:18px}
+.live-clock .clock-date{font-size:10px;color:var(--t2);letter-spacing:1px}
+.theme-toggle{width:52px;height:28px;border-radius:14px;background:var(--sf);border:1px solid var(--bd);cursor:pointer;position:relative;transition:var(--tr);flex-shrink:0}
+.theme-toggle::after{content:'🌙';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:11px;transition:var(--tr);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+body.light .theme-toggle::after{content:'☀️';left:27px}
+/* Calendar */
+.calendar-container{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:22px;margin-bottom:24px}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cal-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;color:var(--t1)}
+.cal-nav-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--bd);background:none;color:var(--t2);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:var(--tr)}
+.cal-nav-btn:hover{color:var(--ac);border-color:var(--acd)}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:6px}
+.cal-weekday{text-align:center;font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;padding:4px 0}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:500;cursor:pointer;transition:var(--tr);border:1px solid transparent;position:relative;gap:2px}
+.cal-day:hover{background:var(--acg);border-color:var(--bl)}
+.cal-day.empty{cursor:default;pointer-events:none}
+.cal-day.today{border-color:var(--ac);background:var(--acg);font-weight:700;color:var(--ac)}
+.cal-day.has-session::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--ac);position:absolute;bottom:4px}
+.cal-day.selected{background:var(--ac);color:var(--bg);font-weight:700}
+.cal-day.selected::after{background:var(--bg)}
+.cal-day.other-month{color:var(--t3);opacity:.4}
+.cal-summary{margin-top:14px;padding-top:14px;border-top:1px solid var(--bl);display:flex;gap:20px;flex-wrap:wrap}
+.cal-stat{display:flex;flex-direction:column;gap:2px}
+.cal-stat-val{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--ac)}
+.cal-stat-lbl{font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:1px}
+.cal-legend{display:flex;gap:16px;margin-top:10px;font-size:10px;color:var(--t3)}
+.cal-legend span{display:flex;align-items:center;gap:4px}
+.cal-legend .dot{width:8px;height:8px;border-radius:50%}
+.cal-legend .dot-session{background:var(--ac)}
+.cal-legend .dot-today{border:2px solid var(--ac);background:transparent}
+.cal-toggle{padding:12px 0;font-size:13px;font-weight:600;color:var(--ac);cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none}
+.cal-toggle:hover{opacity:.8}
+#cal-toggle-arrow{transition:var(--tr);display:inline-block}
+.cal-expanded #cal-toggle-arrow{transform:rotate(90deg)}
+/* Summary Report */
+.summary-box{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:24px;margin-top:20px}
+.summary-box h3{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;margin-bottom:14px;color:var(--ac)}
+.summary-section{margin-bottom:16px}
+.summary-section h4{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--or);margin-bottom:8px}
+.summary-section p,.summary-section li{font-size:13px;color:var(--t2);line-height:1.7}
+.summary-section ul{padding-left:18px}
+.summary-section li{margin-bottom:4px}
+.rec-card{background:var(--sf);border:1px solid var(--bl);border-radius:var(--rs);padding:12px;margin-bottom:8px}
+.rec-card strong{color:var(--ac);font-size:12px}
+.rec-card p{font-size:12px;color:var(--t2);margin-top:4px;line-height:1.5}
+/* Stopwatch */
+.stopwatch-container{background:var(--card);border:1px solid var(--bl);border-radius:var(--r);padding:22px;margin-bottom:24px;text-align:center}
+.sw-display{font-family:'Bebas Neue',sans-serif;font-size:52px;letter-spacing:3px;color:var(--or);margin:10px 0}
+.sw-laps{max-height:120px;overflow-y:auto;margin-top:12px}
+.sw-lap{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--bl);font-size:11px;color:var(--t2)}
+.sw-lap:last-child{border-bottom:none}
+@media(max-width:768px){
+.header-top{padding:6px 8px}
+.nav-logo{font-size:15px;gap:5px}
+.nav-logo svg{width:24px;height:24px}
+.nav-logo .logo-sub{font-size:5px;letter-spacing:1px}
+.nav-logo .logo-credit{font-size:6px}
+.tab-bar{padding:2px 6px 6px;gap:2px}
+.nav-link{padding:6px 10px;font-size:10px}
+.section{padding:14px 10px}
+.section-title{font-size:24px}
+.dash-hero{padding:16px}
+.dash-greeting{font-size:20px}
+.profile-grid{grid-template-columns:1fr}
+.progress-ring-container{flex-direction:column;text-align:center}
+.timer-display{font-size:44px}
+.sw-display{font-size:36px}
+.stats-row{grid-template-columns:repeat(2,1fr)}
+.two-col{grid-template-columns:1fr}
+.modal-pad{padding:18px 14px 22px}
+.live-clock{font-size:12px}
+.live-clock .clock-date{display:none}
+.nav-right{gap:4px}
+.theme-toggle{width:38px;height:20px}
+.theme-toggle::after{width:14px;height:14px;font-size:8px;top:2px;left:2px}
+body.light .theme-toggle::after{left:20px}
+.card-grid{grid-template-columns:1fr}
+.sound-options{gap:3px}
+.sound-btn{font-size:9px;padding:4px 8px}
+.preset-btns{gap:3px}
+.preset-btn{padding:4px 8px;font-size:9px}
+.timer-controls{gap:5px}
+.timer-btn{padding:7px 12px;font-size:12px}
+.plan-grid{grid-template-columns:1fr 1fr}
+.card-thumb{height:100px}
+.modal{max-height:95vh;border-radius:12px}
+}
+</style>
+</head>
+<body>
+<header class="header">
+<div class="header-top">
+<div class="nav-logo">
+<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="40" cy="30" rx="22" ry="26" fill="none" stroke="var(--ac)" stroke-width="3"/>
+<line x1="22" y1="20" x2="58" y2="20" stroke="var(--ac)" stroke-width="0.8" opacity="0.5"/>
+<line x1="20" y1="26" x2="60" y2="26" stroke="var(--ac)" stroke-width="0.8" opacity="0.5"/>
+<line x1="20" y1="32" x2="60" y2="32" stroke="var(--ac)" stroke-width="0.8" opacity="0.5"/>
+<line x1="22" y1="38" x2="58" y2="38" stroke="var(--ac)" stroke-width="0.8" opacity="0.5"/>
+<line x1="26" y1="44" x2="54" y2="44" stroke="var(--ac)" stroke-width="0.8" opacity="0.5"/>
+<line x1="30" y1="5" x2="30" y2="55" stroke="var(--ac)" stroke-width="0.8" opacity="0.5"/>
+<line x1="36" y1="4" x2="36" y2="56" stroke="var(--ac)" stroke-width="0.8" opacity="0.5"/>
+<line x1="44" y1="4" x2="44" y2="56" stroke="var(--ac)" stroke-width="0.8" opacity="0.5"/>
+<line x1="50" y1="5" x2="50" y2="55" stroke="var(--ac)" stroke-width="0.8" opacity="0.5"/>
+<rect x="36" y="54" width="8" height="18" rx="3" fill="var(--ac)" opacity="0.85"/>
+<rect x="35" y="56" width="10" height="3" rx="1" fill="var(--bg)" opacity="0.3"/>
+<rect x="35" y="62" width="10" height="3" rx="1" fill="var(--bg)" opacity="0.3"/>
+<rect x="35" y="68" width="10" height="3" rx="1" fill="var(--bg)" opacity="0.3"/>
+<circle cx="60" cy="14" r="9" fill="#c8e64a" opacity="0.9"/>
+<path d="M54 8 Q60 14 54 20" fill="none" stroke="#fff" stroke-width="1.2" opacity="0.6"/>
+<path d="M66 8 Q60 14 66 20" fill="none" stroke="#fff" stroke-width="1.2" opacity="0.6"/>
+</svg>
+<div class="logo-text">AI TENNIS TRAINER PRO<span class="logo-sub">Intelligent Coaching</span><span class="logo-credit">Produced by D. Chan, 2026</span></div>
+</div>
+<div class="nav-right">
+<div class="live-clock"><span class="clock-time" id="clock-time">--:--:--</span><span class="clock-date" id="clock-date"></span></div>
+<div class="theme-toggle" id="theme-toggle" title="Day/Night mode"></div>
+</div>
+</div>
+<div class="tab-bar" id="nav-links">
+<button class="nav-link active" data-section="dashboard">🏠 Dashboard</button>
+<button class="nav-link" data-section="techniques">🎾 Techniques</button>
+<button class="nav-link" data-section="workouts">💪 Workouts</button>
+<button class="nav-link" data-section="tactics">♟️ Tactics</button>
+<button class="nav-link" data-section="progress">📊 Progress</button>
+<button class="nav-link" data-section="profile">👤 Profile</button>
+</div>
+</header>
+<div class="undo-bar"><button class="undo-btn" id="btn-undo" disabled title="Undo">↶</button><button class="undo-btn" id="btn-redo" disabled title="Redo">↷</button></div>
+<div class="toast" id="toast"></div>
+<div class="app">
+<section class="section active" id="sec-dashboard">
+<div class="dash-hero"><div class="dash-greeting">WELCOME BACK, <span id="player-name-display">PLAYER</span></div><div class="dash-message" id="dash-message">Track your training, complete drills, and build your skills.</div></div>
+<div class="stats-row"><div class="stat-card"><div class="stat-value" id="stat-sessions">0</div><div class="stat-label">Sessions</div></div><div class="stat-card"><div class="stat-value" id="stat-hours">0</div><div class="stat-label">Hours</div></div><div class="stat-card"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">Streak</div></div><div class="stat-card"><div class="stat-value" id="stat-drills">0</div><div class="stat-label">Drills</div></div><div class="stat-card"><div class="stat-value" id="stat-xp">0</div><div class="stat-label">XP</div></div></div>
+<div class="progress-ring-container"><div class="progress-ring"><svg width="110" height="110"><circle class="bg" cx="55" cy="55" r="48"/><circle class="fg" id="weekly-ring" cx="55" cy="55" r="48" stroke-dasharray="301.6" stroke-dashoffset="301.6"/></svg></div><div class="progress-info"><h3>Weekly Goal: <span id="weekly-pct">0</span>%</h3><p id="weekly-msg">Complete sessions to reach your goal.</p></div></div>
+
+<!-- INTERACTIVE CALENDAR (collapsible) -->
+<div class="calendar-container" id="calendar-container">
+<div class="cal-toggle" id="cal-toggle">📅 Training Calendar <span id="cal-toggle-arrow">▸</span></div>
+<div class="cal-body" id="cal-body" style="display:none">
+<div class="cal-header">
+<button class="cal-nav-btn" id="cal-prev">◀</button>
+<div class="cal-title" id="cal-title">March 2026</div>
+<button class="cal-nav-btn" id="cal-next">▶</button>
+</div>
+<div class="cal-weekdays"><div class="cal-weekday">Mon</div><div class="cal-weekday">Tue</div><div class="cal-weekday">Wed</div><div class="cal-weekday">Thu</div><div class="cal-weekday">Fri</div><div class="cal-weekday">Sat</div><div class="cal-weekday">Sun</div></div>
+<div class="cal-days" id="cal-days"></div>
+<div class="cal-legend"><span><div class="dot dot-today"></div> Today</span><span><div class="dot dot-session"></div> Session Logged</span></div>
+<div class="cal-summary" id="cal-summary"></div>
+</div><!-- end cal-body -->
+</div>
+
+<!-- STOPWATCH -->
+<div class="two-col" style="margin-bottom:24px">
+<div class="timer-container" style="margin-bottom:0">
+<div class="timer-label">Countdown Timer</div>
+<div class="timer-display" id="timer-display">00:00</div>
+<div class="timer-controls" id="timer-controls"><button class="timer-btn" data-action="start">▶ START</button><button class="timer-btn" data-action="pause">❚❚ PAUSE</button><button class="timer-btn" data-action="reset">↺ RESET</button></div>
+<div class="preset-btns" id="preset-btns"><button class="preset-btn" data-seconds="60">1m</button><button class="preset-btn" data-seconds="300">5m</button><button class="preset-btn" data-seconds="600">10m</button><button class="preset-btn" data-seconds="900">15m</button><button class="preset-btn" data-seconds="1200">20m</button><button class="preset-btn" data-seconds="1800">30m</button></div>
+<div class="sound-selector">
+<label class="sound-label">Alarm Sound:</label>
+<div class="sound-options" id="sound-options">
+<button class="sound-btn active" data-sound="bell" title="Preview">🔔 Bell</button>
+<button class="sound-btn" data-sound="buzzer" title="Preview">📢 Buzzer</button>
+<button class="sound-btn" data-sound="whistle" title="Preview">🏅 Whistle</button>
+<button class="sound-btn" data-sound="chime" title="Preview">🎵 Chime</button>
+<button class="sound-btn" data-sound="rally" title="Preview">🎾 Rally</button>
+<button class="sound-btn" data-sound="none" title="No sound">🔇 None</button>
+</div>
+</div>
+<div class="stopwatch-container">
+<div class="timer-label">Stopwatch</div>
+<div class="sw-display" id="sw-display">00:00.0</div>
+<div class="timer-controls" id="sw-controls"><button class="timer-btn" data-action="sw-start">▶ START</button><button class="timer-btn" data-action="sw-lap">⏱ LAP</button><button class="timer-btn" data-action="sw-reset">↺ RESET</button></div>
+<div class="sw-laps" id="sw-laps"></div>
+</div>
+</div>
+
+<div class="section-header"><div class="section-title">TODAY'S DRILLS</div><div class="section-subtitle">Check off drills · Add your own</div></div>
+<div class="drill-log" id="today-drills"></div>
+
+<div class="btn-row" style="margin-top:8px"><button class="btn-primary" id="btn-complete-session">COMPLETE TODAY'S SESSION</button><button class="btn-save-file" id="btn-save-file-dash">💾 SAVE ALL TO FILE</button></div>
+<p class="save-note">Save all your data, profile, workouts &amp; progress into the HTML file for next time</p>
+</section>
+<section class="section" id="sec-techniques"><div class="section-header"><div class="section-title">TECHNICAL MASTERY</div><div class="section-subtitle">Illustrated coaching with video demonstrations</div></div>
+<div class="tabs" id="technique-tabs"><button class="tab-btn active" data-tab="strokes">Strokes</button><button class="tab-btn" data-tab="serve">Serve</button><button class="tab-btn" data-tab="net">Net Play</button></div>
+<div class="tab-content active" id="tab-strokes"><div class="card-grid" id="stroke-cards"></div></div>
+<div class="tab-content" id="tab-serve"><div class="card-grid" id="serve-cards"></div></div>
+<div class="tab-content" id="tab-net"><div class="card-grid" id="net-cards"></div></div></section>
+<section class="section" id="sec-workouts"><div class="section-header"><div class="section-title">TRAINING PROGRAMS</div><div class="section-subtitle">Structured plans with video guides</div></div>
+<div class="tabs" id="workout-tabs"><button class="tab-btn active" data-tab="plan-beginner">Beginner</button><button class="tab-btn" data-tab="plan-intermediate">Intermediate</button><button class="tab-btn" data-tab="plan-advanced">Advanced</button></div>
+<div class="tab-content active" id="tab-plan-beginner"><div class="plan-grid" id="plan-beginner-grid"></div></div>
+<div class="tab-content" id="tab-plan-intermediate"><div class="plan-grid" id="plan-intermediate-grid"></div></div>
+<div class="tab-content" id="tab-plan-advanced"><div class="plan-grid" id="plan-advanced-grid"></div></div></section>
+<section class="section" id="sec-tactics"><div class="section-header"><div class="section-title">MATCH INTELLIGENCE</div><div class="section-subtitle">Positioning, strategy & mental game with video analysis</div></div>
+<div class="court-viz"><h3 style="text-align:center;margin-bottom:14px;font-size:14px;">Interactive Court Positioning</h3>
+<svg class="court-svg" viewBox="0 0 400 560"><rect x="20" y="20" width="360" height="520" rx="4" fill="#2d6b3f" stroke="#2cb85a" stroke-width="2"/><rect x="40" y="40" width="320" height="480" fill="none" stroke="#fff" stroke-width="2"/><rect x="76" y="40" width="248" height="480" fill="none" stroke="#fff" stroke-width="1.5"/><line x1="76" y1="170" x2="324" y2="170" stroke="#fff" stroke-width="1.5"/><line x1="76" y1="390" x2="324" y2="390" stroke="#fff" stroke-width="1.5"/><line x1="200" y1="170" x2="200" y2="390" stroke="#fff" stroke-width="1.5"/><line x1="30" y1="280" x2="370" y2="280" stroke="#fff" stroke-width="3"/><line x1="200" y1="40" x2="200" y2="52" stroke="#fff" stroke-width="1.5"/><line x1="200" y1="508" x2="200" y2="520" stroke="#fff" stroke-width="1.5"/><g id="court-positions"></g></svg>
+<div class="court-controls" id="court-controls"><button class="court-btn active" data-formation="baseline">Baseline</button><button class="court-btn" data-formation="approach">Approach</button><button class="court-btn" data-formation="serve">Serve</button><button class="court-btn" data-formation="doubles">Doubles</button></div></div>
+<div class="card-grid" id="tactic-cards"></div></section>
+<section class="section" id="sec-progress"><div class="section-header"><div class="section-title">YOUR PROGRESS</div><div class="section-subtitle">Track improvement & download reports</div></div>
+<div class="btn-row" style="margin-bottom:20px"><button class="btn-primary" id="btn-download-pdf">DOWNLOAD PDF REPORT</button><button class="btn-save-file" id="btn-save-file-progress">💾 SAVE ALL TO FILE</button></div>
+<div class="two-col"><div><div class="chart-container"><div class="chart-title">Weekly Volume (min)</div><div class="bar-chart" id="weekly-chart"></div></div><div class="chart-container"><div class="chart-title">Skill Levels</div><div id="skill-bars"></div></div></div>
+<div><div class="section-header" style="margin-bottom:14px"><div class="section-title" style="font-size:22px">ACHIEVEMENTS</div></div><div class="badge-grid" id="badge-grid"></div><div class="session-log" style="margin-top:16px"><h3>Recent Sessions</h3><div id="session-log-entries"></div></div></div></div></section>
+<section class="section" id="sec-profile"><div class="section-header"><div class="section-title">YOUR PROFILE</div><div class="section-subtitle">Personalize your training</div></div>
+<div class="profile-grid"><div class="form-group"><label class="form-label">Name</label><input class="form-input" id="input-name" placeholder="Your name"></div><div class="form-group"><label class="form-label">Age</label><input class="form-input" id="input-age" type="number" placeholder="Age"></div><div class="form-group"><label class="form-label">Skill Level</label><select class="form-select" id="input-level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></div><div class="form-group"><label class="form-label">Hand</label><select class="form-select" id="input-hand"><option value="right">Right</option><option value="left">Left</option></select></div><div class="form-group"><label class="form-label">Style</label><select class="form-select" id="input-style"><option value="aggressive-baseline">Aggressive Baseliner</option><option value="counter-puncher">Counter-Puncher</option><option value="serve-volley">Serve & Volley</option><option value="all-court">All-Court</option></select></div><div class="form-group"><label class="form-label">Weekly Goal</label><select class="form-select" id="input-sessions"><option value="2">2/wk</option><option value="3">3/wk</option><option value="4">4/wk</option><option value="5">5/wk</option><option value="7">Daily</option></select></div><div class="form-group full"><label class="form-label">Injury / Notes</label><input class="form-input" id="input-injury" placeholder="e.g., tennis elbow..."></div><div class="form-group full"><label class="form-label">Goals</label><input class="form-input" id="input-goals" placeholder="e.g., improve serve, win club league..."></div></div>
+<div class="btn-row"><button class="btn-primary" id="btn-save-profile">SAVE PROFILE</button><button class="btn-primary" id="btn-cancel-profile" style="background:var(--t3)">CANCEL</button><button class="btn-primary" id="btn-review-summary" style="background:var(--or)">📋 REVIEW SUMMARY</button><button class="btn-save-file" id="btn-save-file-profile">💾 SAVE ALL TO FILE</button><button class="btn-primary btn-danger" id="btn-reset-data">RESET ALL DATA</button></div>
+<p class="save-note">Downloads an updated HTML file with all your data baked in — open it next time to continue where you left off</p>
+<div id="summary-report" style="display:none"></div>
+</section>
+</div>
+<div class="modal-overlay" id="modal-overlay"><div class="modal" id="modal-content"><button class="modal-close" id="modal-close-btn">✕</button><div id="modal-body"></div></div></div>
+<script>
+// ═══ SVG ILLUSTRATION GENERATOR ═══
+function makeSVG(type){
+const W=400,H=200,g='#2d6b3f',a='#4afa82',w='#ffffff',o='#e87e24';
+const court=`<rect x="0" y="0" width="${W}" height="${H}" fill="#1a3a28"/><rect x="20" y="20" width="${W-40}" height="${H-40}" rx="3" fill="${g}" stroke="${a}" stroke-width="1.5"/>`;
+const net=`<line x1="10" y1="${H/2}" x2="${W-10}" y2="${H/2}" stroke="${w}" stroke-width="2.5"/>`;
+const lines=`<rect x="35" y="30" width="${W-70}" height="${H-60}" fill="none" stroke="${w}" stroke-width="1"/><rect x="65" y="30" width="${W-130}" height="${H-60}" fill="none" stroke="${w}" stroke-width=".8"/>`;
+const svgs={
+'forehand-topspin':`${court}${lines}${net}<circle cx="200" cy="145" r="10" fill="${a}"/><text x="200" y="149" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">P</text><path d="M200 140 Q240 120 260 80 Q265 70 270 75" stroke="${o}" stroke-width="2.5" fill="none" stroke-dasharray="5 3"/><circle cx="270" cy="75" r="4" fill="${o}"/><text x="270" y="68" text-anchor="middle" font-size="7" fill="${o}">spin</text><path d="M250 78 C255 72 260 68 268 65" stroke="${o}" stroke-width="1" fill="none"/><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">FOREHAND TOPSPIN</text>`,
+'forehand-flat':`${court}${lines}${net}<circle cx="200" cy="145" r="10" fill="${a}"/><text x="200" y="149" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">P</text><path d="M200 140 L300 60" stroke="${o}" stroke-width="3" fill="none"/><polygon points="300,60 292,62 294,70" fill="${o}"/><text x="305" y="55" font-size="7" fill="${o}">flat drive</text><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">FLAT FOREHAND</text>`,
+'backhand-two':`${court}${lines}${net}<circle cx="200" cy="145" r="10" fill="${a}"/><text x="200" y="149" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">P</text><path d="M195 138 Q160 115 130 80" stroke="${o}" stroke-width="2.5" fill="none" stroke-dasharray="5 3"/><circle cx="130" cy="80" r="4" fill="${o}"/><rect x="185" y="130" width="12" height="20" rx="2" fill="none" stroke="${w}" stroke-width="1"/><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">TWO-HANDED BACKHAND</text>`,
+'backhand-one':`${court}${lines}${net}<circle cx="200" cy="145" r="10" fill="${a}"/><text x="200" y="149" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">P</text><path d="M195 140 Q150 110 120 70" stroke="${o}" stroke-width="2.5" fill="none"/><circle cx="120" cy="70" r="4" fill="${o}"/><line x1="190" y1="135" x2="175" y2="120" stroke="${w}" stroke-width="1.5"/><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">ONE-HANDED BACKHAND</text>`,
+'serve-flat':`${court}${lines}${net}<circle cx="200" cy="170" r="10" fill="${a}"/><text x="200" y="174" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">S</text><line x1="200" y1="160" x2="200" y2="125" stroke="${w}" stroke-width="1.5"/><circle cx="200" cy="120" r="3" fill="${o}"/><path d="M200 120 L140 50" stroke="${o}" stroke-width="3" fill="none"/><polygon points="140,50 148,52 146,60" fill="${o}"/><text x="100" y="45" font-size="7" fill="${o}">POWER</text><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">FLAT SERVE</text>`,
+'serve-slice':`${court}${lines}${net}<circle cx="200" cy="170" r="10" fill="${a}"/><text x="200" y="174" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">S</text><path d="M200 120 Q170 70 100 55" stroke="${o}" stroke-width="2.5" fill="none" stroke-dasharray="5 3"/><circle cx="200" cy="120" r="3" fill="${o}"/><text x="75" y="50" font-size="7" fill="${o}">curve</text><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">SLICE SERVE</text>`,
+'serve-kick':`${court}${lines}${net}<circle cx="200" cy="170" r="10" fill="${a}"/><text x="200" y="174" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">S</text><path d="M200 120 Q180 60 150 40 Q148 35 150 30" stroke="${o}" stroke-width="2.5" fill="none" stroke-dasharray="5 3"/><circle cx="200" cy="120" r="3" fill="${o}"/><path d="M150 40 L150 25" stroke="${o}" stroke-width="2"/><polygon points="150,25 146,32 154,32" fill="${o}"/><text x="155" y="25" font-size="7" fill="${o}">kick up</text><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">KICK SERVE</text>`,
+'volley-fh':`${court}${lines}${net}<circle cx="200" cy="110" r="10" fill="${a}"/><text x="200" y="114" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">P</text><path d="M205 105 L280 60" stroke="${o}" stroke-width="2.5" fill="none"/><polygon points="280,60 272,62 274,70" fill="${o}"/><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">FOREHAND VOLLEY</text>`,
+'volley-bh':`${court}${lines}${net}<circle cx="200" cy="110" r="10" fill="${a}"/><text x="200" y="114" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">P</text><path d="M195 105 L120 60" stroke="${o}" stroke-width="2.5" fill="none"/><polygon points="120,60 128,62 126,70" fill="${o}"/><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">BACKHAND VOLLEY</text>`,
+'overhead':`${court}${lines}${net}<circle cx="200" cy="115" r="10" fill="${a}"/><text x="200" y="119" text-anchor="middle" font-size="8" fill="#0a0e0d" font-weight="700">P</text><circle cx="200" cy="80" r="3" fill="${o}"/><path d="M200 80 L260 40" stroke="${o}" stroke-width="3" fill="none"/><polygon points="260,40 252,44 256,50" fill="${o}"/><line x1="200" y1="105" x2="200" y2="85" stroke="${w}" stroke-width="1.5"/><text x="120" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">OVERHEAD SMASH</text>`,
+'tactic-construction':`${court}${lines}${net}<circle cx="200" cy="150" r="8" fill="${a}"/><circle cx="200" cy="50" r="8" fill="${o}"/><path d="M200 142 L130 90" stroke="${a}" stroke-width="1.5" stroke-dasharray="4 2" fill="none"/><path d="M130 90 L280 60" stroke="${a}" stroke-width="1.5" stroke-dasharray="4 2" fill="none"/><path d="M280 60 L320 40" stroke="${a}" stroke-width="2.5" fill="none"/><polygon points="320,40 312,44 316,50" fill="${a}"/><text x="318" y="35" font-size="7" fill="${a}">winner</text><text x="80" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">POINT CONSTRUCTION</text>`,
+'tactic-singles':`${court}${lines}${net}<circle cx="200" cy="150" r="8" fill="${a}"/><circle cx="200" cy="50" r="8" fill="${o}"/><path d="M200 142 L120 80" stroke="${a}" stroke-width="1.5" fill="none"/><path d="M120 80 L300 70" stroke="${a}" stroke-width="1.5" fill="none"/><circle cx="90" cy="90" r="15" fill="none" stroke="${a}" stroke-width="1" stroke-dasharray="3 2"/><text x="90" y="94" text-anchor="middle" font-size="6" fill="${a}">target</text><text x="100" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">SINGLES TACTICS</text>`,
+'tactic-doubles':`${court}${lines}${net}<circle cx="150" cy="150" r="8" fill="${a}"/><circle cx="250" cy="90" r="8" fill="${a}"/><circle cx="150" cy="50" r="8" fill="${o}"/><circle cx="260" cy="50" r="8" fill="${o}"/><path d="M250 85 L180 55" stroke="${a}" stroke-width="2" fill="none"/><text x="255" y="80" font-size="6" fill="${a}">POACH</text><text x="100" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">DOUBLES TACTICS</text>`,
+'tactic-opponent':`${court}${lines}${net}<circle cx="200" cy="50" r="8" fill="${o}"/><text x="200" y="54" text-anchor="middle" font-size="6" fill="#fff">?</text><circle cx="130" cy="50" r="12" fill="none" stroke="${o}" stroke-width="1" stroke-dasharray="3 2"/><text x="130" y="54" text-anchor="middle" font-size="5" fill="${o}">weak?</text><circle cx="270" cy="50" r="12" fill="none" stroke="${o}" stroke-width="1" stroke-dasharray="3 2"/><text x="270" y="54" text-anchor="middle" font-size="5" fill="${o}">strong?</text><text x="100" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">OPPONENT ANALYSIS</text>`,
+'tactic-pressure':`<rect width="${W}" height="${H}" fill="#1a3a28"/><circle cx="200" cy="100" r="50" fill="none" stroke="${a}" stroke-width="1.5" stroke-dasharray="4 2"/><text x="200" y="95" text-anchor="middle" font-size="22" fill="${a}">🧠</text><text x="200" y="115" text-anchor="middle" font-size="8" fill="${w}">FOCUS</text><text x="120" y="30" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">MENTAL TOUGHNESS</text>`,
+'tactic-return':`${court}${lines}${net}<circle cx="200" cy="155" r="8" fill="${a}"/><circle cx="200" cy="40" r="8" fill="${o}"/><path d="M200 40 L180 95" stroke="${o}" stroke-width="2" fill="none"/><path d="M195 148 L130 80" stroke="${a}" stroke-width="2.5" fill="none"/><polygon points="130,80 138,82 136,90" fill="${a}"/><text x="110" y="75" font-size="7" fill="${a}">return</text><text x="100" y="18" font-size="11" fill="${a}" font-family="Bebas Neue" letter-spacing="2">RETURN STRATEGIES</text>`
+};
+return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svgs[type]||court+lines+net}</svg>`;
+}
+
+// ═══ DATA WITH VIDEO LINKS ═══
+const techniques={strokes:[
+{id:'forehand-topspin',title:'Forehand — Topspin',icon:'🔄',desc:'Heavy spin with low-to-high swing path.',level:'beginner',
+ videos:[{title:'Topspin Forehand Masterclass',yt:'https://www.youtube.com/results?search_query=tennis+topspin+forehand+tutorial+step+by+step'},{title:'Federer Forehand Analysis',yt:'https://www.youtube.com/results?search_query=roger+federer+forehand+slow+motion+analysis'}],
+ steps:['Semi-western grip on bevel 4','Unit turn: rotate shoulders and hips','Drop racket head below ball','Brush up through ball with wiper finish','Transfer weight back to front','Follow through over opposite shoulder'],
+ mistakes:['Swinging flat','Late preparation','Rigid wrist','Feet planted'],
+ drills:['Shadow swing 3×20','Cross-court rally 50 balls','Inside-out forehand pattern']},
+{id:'forehand-flat',title:'Forehand — Flat',icon:'➡️',desc:'Penetrating flat forehand for aggressive play.',level:'intermediate',
+ videos:[{title:'Flat Forehand Power Tutorial',yt:'https://www.youtube.com/results?search_query=tennis+flat+forehand+technique+tutorial'},{title:'Del Potro Forehand Breakdown',yt:'https://www.youtube.com/results?search_query=del+potro+forehand+analysis+slow+motion'}],
+ steps:['Eastern or semi-western grip','Compact backswing','Drive through level','Contact well in front','Extend toward target','Use on short balls'],
+ mistakes:['Flat from deep court','Over-hitting','No spin backup'],
+ drills:['Short ball attack','Target corners 30 each']},
+{id:'backhand-two',title:'Backhand — Two-Handed',icon:'✌️',desc:'Stability and consistency with excellent control.',level:'beginner',
+ videos:[{title:'Two-Handed Backhand Tutorial',yt:'https://www.youtube.com/results?search_query=two+handed+backhand+tennis+tutorial+beginner'},{title:'Djokovic Backhand Analysis',yt:'https://www.youtube.com/results?search_query=djokovic+two+handed+backhand+slow+motion'}],
+ steps:['Continental + eastern forehand grips','Shoulder turn, both hands on racket','Load weight on back foot','Drive forward, hips leading','Contact in front of hip','Both arms extend, finish high'],
+ mistakes:['Arms too close','No hip rotation','Dominant hand overpowering'],
+ drills:['Wall rally 100','Cross-court 3 min','Drop-feed topspin']},
+{id:'backhand-one',title:'Backhand — One-Handed',icon:'☝️',desc:'Elegant with extra reach — demands precise timing.',level:'advanced',
+ videos:[{title:'One-Handed Backhand Technique',yt:'https://www.youtube.com/results?search_query=one+handed+backhand+tennis+tutorial'},{title:'Federer One-Handed BH',yt:'https://www.youtube.com/results?search_query=federer+one+handed+backhand+slow+motion'}],
+ steps:['Eastern backhand grip','Full shoulder turn','Release non-hitting hand','Straight arm at contact','Contact further in front','Follow through up and across'],
+ mistakes:['Bent arm at contact','Late contact','Insufficient turn'],
+ drills:['Feed drill 20 balls','Down-the-line targets','Slice to topspin']}
+],serve:[
+{id:'serve-flat',title:'Flat Serve',icon:'💨',desc:'Maximum speed — your biggest first serve weapon.',level:'intermediate',
+ videos:[{title:'Flat Serve Masterclass',yt:'https://www.youtube.com/results?search_query=tennis+flat+serve+tutorial+step+by+step'},{title:'Isner Serve Analysis',yt:'https://www.youtube.com/results?search_query=john+isner+serve+slow+motion+analysis'}],
+ steps:['Continental hammer grip','Toss slightly in front and right','Trophy position: elbow up','Explode upward, full extension','Pronate wrist through ball','Land inside baseline'],
+ mistakes:['Toss too far behind','Not enough pronation','Rushing motion'],
+ drills:['Toss practice 20','Targets: T, wide, body','Progressive power 50→90%']},
+{id:'serve-slice',title:'Slice Serve',icon:'🌀',desc:'Curve wide to open court or jam the body.',level:'intermediate',
+ videos:[{title:'Slice Serve Tutorial',yt:'https://www.youtube.com/results?search_query=tennis+slice+serve+tutorial+technique'},{title:'Federer Slice Serve',yt:'https://www.youtube.com/results?search_query=federer+slice+serve+slow+motion'}],
+ steps:['Continental grip','Toss more to the right','Brush across right side','Racket edge leads','Follow through right side','Curve away from returner'],
+ mistakes:['Over-cutting','Toss too centered','Telegraphing'],
+ drills:['Wide serve 10+10','Slice into body','Alternate flat/slice']},
+{id:'serve-kick',title:'Kick Serve',icon:'⬆️',desc:'High-bouncing topspin — ultimate second serve.',level:'advanced',
+ videos:[{title:'Kick Serve Step-by-Step',yt:'https://www.youtube.com/results?search_query=tennis+kick+serve+tutorial+how+to'},{title:'Nadal Kick Serve Analysis',yt:'https://www.youtube.com/results?search_query=nadal+kick+serve+slow+motion+analysis'}],
+ steps:['Continental to eastern BH grip','Toss behind and left of head','Arch back, scratch motion','Brush up ball 7→1 clock','Snap wrist upward','Topspin kicks up high'],
+ mistakes:['Toss too forward','Insufficient knee bend','Flat follow-through'],
+ drills:['Serve from knees','Kick 20 each box','Height: 3+ feet over net']}
+],net:[
+{id:'volley-fh',title:'Forehand Volley',icon:'🏐',desc:'Crisp volleys to win points at the net.',level:'intermediate',
+ videos:[{title:'Forehand Volley Tutorial',yt:'https://www.youtube.com/results?search_query=tennis+forehand+volley+technique+tutorial'},{title:'Federer Net Play',yt:'https://www.youtube.com/results?search_query=federer+volley+technique+slow+motion'}],
+ steps:['Continental grip, no change','Racket up at chest','Short backswing, shoulder turn','Step forward opposite foot','Firm wrist, block/redirect','Punch through, balanced'],
+ mistakes:['Big backswing','Wrist breaking down','Not closing to net'],
+ drills:['Rapid volley 2 min','Volley targets','Approach+volley+OH']},
+{id:'volley-bh',title:'Backhand Volley',icon:'🛡️',desc:'Defensive stability and touch at the net.',level:'intermediate',
+ videos:[{title:'Backhand Volley Tutorial',yt:'https://www.youtube.com/results?search_query=tennis+backhand+volley+technique+tutorial'},{title:'Pro Volley Compilation',yt:'https://www.youtube.com/results?search_query=best+tennis+volleys+technique+slow+motion'}],
+ steps:['Continental grip','Racket up, ready','Turn shoulders, across body','Step across dominant foot','Firm contact, compact','Follow through to target'],
+ mistakes:['Dropping racket','Swinging not punching','Standing upright'],
+ drills:['BH volley wall 50','Live volley rally','Low volley practice']},
+{id:'overhead',title:'Overhead Smash',icon:'💥',desc:'Put away lobs with authority.',level:'intermediate',
+ videos:[{title:'Overhead Smash Tutorial',yt:'https://www.youtube.com/results?search_query=tennis+overhead+smash+technique+tutorial'},{title:'Pro Overhead Technique',yt:'https://www.youtube.com/results?search_query=tennis+overhead+smash+slow+motion+technique'}],
+ steps:['Turn sideways, point at ball','Shuffle back side-steps','Full extension like serve','Contact at highest point','Snap wrist down','Recover forward'],
+ mistakes:['Ball drops too low','Running backward','Not turning sideways'],
+ drills:['Lob-and-smash pattern','Shadow footwork','Overhead target practice']}
+]};
+
+const tacticData=[
+{id:'tactic-construction',icon:'♟️',title:'Point Construction',tag:'Strategy',tagClass:'tag-intermediate',desc:'Build points with purpose.',
+ videos:[{title:'Point Construction Guide',yt:'https://www.youtube.com/results?search_query=tennis+point+construction+strategy+tutorial'},{title:'How Pros Build Points',yt:'https://www.youtube.com/results?search_query=how+professional+tennis+players+construct+points'}],
+ content:'<h4>The 3-Phase System</h4><ol class="step-list"><li><strong>Neutral</strong> — Deep crosscourt, wait for short ball.</li><li><strong>Create Opening</strong> — Change direction on shorter balls.</li><li><strong>Finish</strong> — Attack open court.</li></ol>'},
+{id:'tactic-singles',icon:'🎯',title:'Singles Tactics',tag:'Singles',tagClass:'tag-intermediate',desc:'Control baseline, dictate tempo.',
+ videos:[{title:'Singles Strategy Masterclass',yt:'https://www.youtube.com/results?search_query=tennis+singles+strategy+tactics+tutorial'},{title:'Pro Singles Patterns',yt:'https://www.youtube.com/results?search_query=tennis+singles+tactical+patterns+explained'}],
+ content:'<h4>Patterns</h4><ol class="step-list"><li><strong>Rally Cross-Court</strong> — Higher percentage default.</li><li><strong>Change Direction</strong> — On short balls.</li><li><strong>Serve + 1</strong> — Plan first shot after serve.</li><li><strong>Pressure Weaker Side</strong></li></ol>'},
+{id:'tactic-doubles',icon:'👥',title:'Doubles Tactics',tag:'Doubles',tagClass:'tag-advanced',desc:'Formations and net dominance.',
+ videos:[{title:'Doubles Strategy Guide',yt:'https://www.youtube.com/results?search_query=tennis+doubles+strategy+tactics+tutorial'},{title:'Doubles Positioning',yt:'https://www.youtube.com/results?search_query=tennis+doubles+positioning+formations+explained'}],
+ content:'<h4>Formations</h4><ol class="step-list"><li><strong>One Up, One Back</strong></li><li><strong>Both at Net</strong> — Strongest position.</li><li><strong>I-Formation</strong> — Confuse returner.</li></ol>'},
+{id:'tactic-opponent',icon:'🔍',title:'Opponent Analysis',tag:'Advanced',tagClass:'tag-advanced',desc:'Read patterns, adapt mid-match.',
+ videos:[{title:'Reading Your Opponent',yt:'https://www.youtube.com/results?search_query=tennis+reading+opponent+patterns+analysis'},{title:'Match Analysis Tutorial',yt:'https://www.youtube.com/results?search_query=tennis+match+analysis+how+to+scout+opponent'}],
+ content:'<h4>What to Look For</h4><ol class="step-list"><li><strong>Weaker Wing</strong></li><li><strong>Movement</strong></li><li><strong>Serve Patterns</strong></li><li><strong>Mental Patterns</strong></li></ol>'},
+{id:'tactic-pressure',icon:'🧠',title:'Mental Toughness',tag:'Mental',tagClass:'tag-advanced',desc:'Handle pressure, champion mindset.',
+ videos:[{title:'Tennis Mental Game',yt:'https://www.youtube.com/results?search_query=tennis+mental+toughness+training+tips'},{title:'Pressure Point Psychology',yt:'https://www.youtube.com/results?search_query=tennis+mental+game+big+points+psychology'}],
+ content:'<h4>Key Skills</h4><ol class="step-list"><li><strong>Point-by-Point</strong> — Reset routine.</li><li><strong>Breathing</strong></li><li><strong>Positive Self-Talk</strong></li><li><strong>Process Over Outcome</strong></li></ol>'},
+{id:'tactic-return',icon:'↩️',title:'Return Strategies',tag:'Return',tagClass:'tag-intermediate',desc:'Neutralize serves aggressively.',
+ videos:[{title:'Return of Serve Tutorial',yt:'https://www.youtube.com/results?search_query=tennis+return+of+serve+technique+tutorial'},{title:'Djokovic Return Analysis',yt:'https://www.youtube.com/results?search_query=djokovic+return+of+serve+analysis+slow+motion'}],
+ content:'<h4>Positioning</h4><ol class="step-list"><li><strong>First Serve</strong> — Behind baseline, block deep.</li><li><strong>Second Serve</strong> — Step in, be aggressive.</li><li><strong>Big Servers</strong> — Further back, redirect.</li><li><strong>Weak Servers</strong> — Move forward, dictate.</li></ol>'}
+];
+
+const workoutPlans={beginner:[
+{day:'Day 1',title:'Foundations',tasks:['Dynamic warm-up (10 min)','Grip & stance fundamentals','Forehand shadow swings (50)','Ball coordination','Light stretching'],video:'https://www.youtube.com/results?search_query=tennis+beginner+warm+up+routine+drills'},
+{day:'Day 2',title:'Movement',tasks:['Footwork ladder','Split step practice','Side shuffle','Basic rally','Core planks'],video:'https://www.youtube.com/results?search_query=tennis+footwork+drills+beginner+tutorial'},
+{day:'Day 3',title:'Recovery',tasks:['Yoga / stretch (30 min)','Foam rolling','Watch pro footage','Journal goals'],video:'https://www.youtube.com/results?search_query=tennis+recovery+stretching+routine'}
+],intermediate:[
+{day:'Day 1',title:'Groundstrokes',tasks:['Dynamic warm-up','Cross-court FH (50)','Backhand DTL','Approach patterns','Core circuit'],video:'https://www.youtube.com/results?search_query=tennis+groundstroke+drills+intermediate'},
+{day:'Day 2',title:'Serve & Strength',tasks:['Serve warm-up','Flat: 30 T, 30 wide','Kick serve (20)','Upper body','Shoulder mobility'],video:'https://www.youtube.com/results?search_query=tennis+serve+practice+routine+drills'},
+{day:'Day 3',title:'Match Sim',tasks:['Full warm-up','2 sets first to 7','Pressure serving','Endurance intervals','Cool-down'],video:'https://www.youtube.com/results?search_query=tennis+match+play+practice+drills'},
+{day:'Day 4',title:'Recovery',tasks:['Light jog','Foam rolling','Hip openers','Visualization'],video:'https://www.youtube.com/results?search_query=tennis+active+recovery+day+routine'},
+{day:'Day 5',title:'Net Play',tasks:['Volley warm-up','Approach+volley+OH','Reaction drills','Agility ladder','Cool-down'],video:'https://www.youtube.com/results?search_query=tennis+volley+drills+net+play+practice'}
+],advanced:[
+{day:'Day 1',title:'Technical',tasks:['Band activation','Inside-out FH (100)','BH changes','Drop shots','Core power'],video:'https://www.youtube.com/results?search_query=advanced+tennis+drills+professional+training'},
+{day:'Day 2',title:'Serve',tasks:['Rhythm warm-up','Flat targets (40ea)','Kick pressure','Return practice','Rotator cuff'],video:'https://www.youtube.com/results?search_query=advanced+tennis+serve+practice+routine'},
+{day:'Day 3',title:'Match',tasks:['Warm-up','Best of 3','Pattern execution','Recovery','Analysis'],video:'https://www.youtube.com/results?search_query=tennis+practice+match+competitive+drills'},
+{day:'Day 4',title:'S&C',tasks:['Squats, plyos','Push-ups, rows','Anti-rotation','Sprints 10×30m','Stretch'],video:'https://www.youtube.com/results?search_query=tennis+strength+conditioning+workout'},
+{day:'Day 5',title:'Net',tasks:['Volley warm-up','S&V patterns','Approach decisions','OH pressure','Mobility'],video:'https://www.youtube.com/results?search_query=tennis+serve+and+volley+drills+advanced'},
+{day:'Day 6',title:'Competitive',tasks:['Tiebreaks','Serve pressure','100-ball rally','Come-from-behind','Cool-down'],video:'https://www.youtube.com/results?search_query=tennis+competitive+pressure+drills'},
+{day:'Day 7',title:'Rest',tasks:['Walk','Massage','Visualization','Meal prep','Sleep'],video:'https://www.youtube.com/results?search_query=tennis+rest+day+recovery+tips'}
+]};
+
+const courtFormations={baseline:[{x:200,y:440,color:'#4afa82',label:'You',r:12},{x:200,y:120,color:'#e87e24',label:'Opp',r:12}],approach:[{x:160,y:340,color:'#4afa82',label:'You',r:12},{x:300,y:130,color:'#e87e24',label:'Opp',r:12},{x:280,y:450,color:'#4afa82',label:'Target',r:6,dashed:true}],serve:[{x:210,y:490,color:'#4afa82',label:'Server',r:12},{x:140,y:100,color:'#e87e24',label:'Returner',r:12},{x:150,y:210,color:'rgba(74,250,130,0.4)',label:'Target',r:18,dashed:true}],doubles:[{x:220,y:480,color:'#4afa82',label:'Server',r:12},{x:130,y:320,color:'#4afa82',label:'Partner',r:12},{x:140,y:100,color:'#e87e24',label:'Returner',r:12},{x:280,y:230,color:'#e87e24',label:'Net',r:12}]};
+
+const DEFAULT_DRILLS=[{name:'Dynamic warm-up & mobility',duration:'10 min',done:false},{name:'Cross-court forehand (50 balls)',duration:'15 min',done:false},{name:'Backhand DTL drill',duration:'15 min',done:false},{name:'Serve practice — flat & kick',duration:'20 min',done:false},{name:'Point simulation — 2 sets',duration:'25 min',done:false},{name:'Core & plank circuit',duration:'15 min',done:false},{name:'Cool-down & foam roll',duration:'10 min',done:false}];
+
+/*__SAVED_STATE_START__*/const DEFAULT_STATE={profile:{name:'Player',age:28,level:'intermediate',hand:'right',style:'aggressive-baseline',sessions:3,injury:'',goals:''},stats:{sessions:0,hours:0,streak:0,drills:0,xp:0,weeklyCompleted:0},skills:{forehand:30,backhand:20,serve:25,volley:15,footwork:28,fitness:22,tactics:18,mental:20},weeklyMinutes:[0,0,0,0,0,0,0],todayDrills:JSON.parse(JSON.stringify(DEFAULT_DRILLS)),sessionLog:[],achievementsUnlocked:[]};/*__SAVED_STATE_END__*/
+
+const ACHIEVEMENTS=[{id:'first-rally',icon:'🎾',name:'First Rally',desc:'Complete first drill'},{id:'streak-3',icon:'🔥',name:'3-Day Streak',desc:'3 days'},{id:'streak-5',icon:'⚡',name:'5-Day Streak',desc:'5 days'},{id:'ace-hunter',icon:'🎯',name:'Ace Hunter',desc:'50 drills'},{id:'iron-core',icon:'💪',name:'Iron Core',desc:'20 sessions'},{id:'champion',icon:'🏆',name:'Champion',desc:'10 sessions'},{id:'centurion',icon:'🌟',name:'100 Drills',desc:'100 drills'},{id:'grand-slam',icon:'👑',name:'Grand Slam',desc:'All badges'}];
+
+// ═══ STATE ═══
+let appState=JSON.parse(JSON.stringify(DEFAULT_STATE)),undoStack=[],redoStack=[];
+// On init, DEFAULT_STATE already contains saved data if file was saved via Save to File
+function pushUndo(l){undoStack.push({label:l,state:JSON.parse(JSON.stringify(appState))});if(undoStack.length>40)undoStack.shift();redoStack=[];updateUB();}
+function undo(){if(!undoStack.length)return;const e=undoStack.pop();redoStack.push({label:e.label,state:JSON.parse(JSON.stringify(appState))});appState=e.state;updateUB();refreshAll();saveS();showToast('Undo: '+e.label);}
+function redo(){if(!redoStack.length)return;const e=redoStack.pop();undoStack.push({label:e.label,state:JSON.parse(JSON.stringify(appState))});appState=e.state;updateUB();refreshAll();saveS();showToast('Redo: '+e.label);}
+function commitChange(label){pushUndo(label);/* caller updates appState after this */}
+function afterChange(){saveS();refreshAll();}
+function updateUB(){document.getElementById('btn-undo').disabled=!undoStack.length;document.getElementById('btn-redo').disabled=!redoStack.length;}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+async function saveS(){try{if(window.storage)await window.storage.set('tennis-v3',JSON.stringify(appState));}catch(e){}}
+async function loadS(){try{if(window.storage){const r=await window.storage.get('tennis-v3');if(r&&r.value){const s=JSON.parse(r.value);appState={...JSON.parse(JSON.stringify(DEFAULT_STATE)),...s};appState.profile={...DEFAULT_STATE.profile,...(s.profile||{})};appState.stats={...DEFAULT_STATE.stats,...(s.stats||{})};appState.skills={...DEFAULT_STATE.skills,...(s.skills||{})};if(!appState.todayDrills||!appState.todayDrills.length)appState.todayDrills=JSON.parse(JSON.stringify(DEFAULT_DRILLS));if(!appState.sessionLog)appState.sessionLog=[];if(!appState.achievementsUnlocked)appState.achievementsUnlocked=[];if(!appState.weeklyMinutes)appState.weeklyMinutes=[0,0,0,0,0,0,0];}}}catch(e){}}
+
+// ═══ RENDER ═══
+function refreshAll(){renderDash();renderProgress();loadProfile();}
+function renderDash(){
+  const s=appState.stats,p=appState.profile;
+  document.getElementById('player-name-display').textContent=(p.name||'PLAYER').toUpperCase();
+  document.getElementById('stat-sessions').textContent=s.sessions;document.getElementById('stat-hours').textContent=s.hours.toFixed(1);
+  document.getElementById('stat-streak').textContent=s.streak;document.getElementById('stat-drills').textContent=s.drills;
+  document.getElementById('stat-xp').textContent=s.xp.toLocaleString();
+  const goal=parseInt(p.sessions)||3,pct=Math.min(100,Math.round((s.weeklyCompleted/goal)*100)),circ=2*Math.PI*48,ring=document.getElementById('weekly-ring');
+  ring.setAttribute('stroke-dasharray',circ);ring.style.strokeDashoffset=circ*(1-pct/100);
+  document.getElementById('weekly-pct').textContent=pct;
+  document.getElementById('weekly-msg').textContent=`${s.weeklyCompleted}/${goal} sessions. ${pct>=100?'Goal reached!':goal-s.weeklyCompleted+' to go.'}`;
+  document.getElementById('dash-message').textContent=s.streak>0?`${s.streak}-day streak! Keep going.`:'Start a session today.';
+  renderDrills();
+}
+function renderDrills(){
+  document.getElementById('today-drills').innerHTML=appState.todayDrills.map((d,i)=>`<div class="drill-entry"><div class="drill-check${d.done?' checked':''}" data-drill-idx="${i}">${d.done?'✓':''}</div><div class="drill-name${d.done?' task-done':''}">${d.name}</div><div class="drill-duration">${d.duration}</div><button class="drill-del" data-del-idx="${i}">✕</button></div>`).join('')+`<div class="add-drill-row"><input class="add-drill-input" id="new-drill-name" placeholder="Add drill..."><input class="add-drill-dur" id="new-drill-dur" placeholder="min" value="10"><button class="add-drill-btn" id="btn-add-drill">+</button></div>`;
+}
+function renderTCards(){
+  const m={strokes:'stroke-cards',serve:'serve-cards',net:'net-cards'};
+  Object.entries(techniques).forEach(([cat,items])=>{
+    document.getElementById(m[cat]).innerHTML=items.map(t=>`<div class="card" data-technique="${t.id}"><div class="card-thumb">${makeSVG(t.id)}<div class="play-badge">▶ ${t.videos.length} videos</div></div><div class="card-body"><div class="card-icon">${t.icon}</div><div class="card-title">${t.title}</div><div class="card-desc">${t.desc}</div><span class="card-tag tag-${t.level}">${t.level}</span></div></div>`).join('');
+  });
+}
+function renderTacCards(){
+  document.getElementById('tactic-cards').innerHTML=tacticData.map(t=>`<div class="card" data-tactic="${t.id}"><div class="card-thumb">${makeSVG(t.id)}<div class="play-badge">▶ ${t.videos.length} videos</div></div><div class="card-body"><div class="card-icon">${t.icon}</div><div class="card-title">${t.title}</div><div class="card-desc">${t.desc}</div><span class="card-tag ${t.tagClass}">${t.tag}</span></div></div>`).join('');
+}
+function renderWPlans(){
+  const di=new Date().getDay();
+  Object.entries(workoutPlans).forEach(([lv,days])=>{
+    document.getElementById(`plan-${lv}-grid`).innerHTML=days.map((d,i)=>`<div class="plan-day${i===di%days.length?' today':''}" data-plan-level="${lv}" data-plan-day="${i}"><div class="plan-day-label">${d.day}${i===di%days.length?' — TODAY':''}</div><div class="plan-day-title">${d.title}</div><ul class="plan-day-tasks">${d.tasks.map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('');
+  });
+}
+function renderProgress(){
+  const wm=appState.weeklyMinutes,dl=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],mx=Math.max(1,...wm);
+  document.getElementById('weekly-chart').innerHTML=wm.map((v,i)=>`<div class="bar-col"><div class="bar" style="height:${Math.max(3,(v/mx)*100)}%"></div><div class="bar-label">${dl[i]}</div></div>`).join('');
+  const sk=appState.skills,sn={forehand:'Forehand',backhand:'Backhand',serve:'Serve',volley:'Volley',footwork:'Footwork',fitness:'Fitness',tactics:'Tactics',mental:'Mental'};
+  document.getElementById('skill-bars').innerHTML=Object.entries(sk).map(([k,v])=>`<div class="skill-bar-container"><div class="skill-bar-header"><span class="skill-bar-name">${sn[k]}</span><span class="skill-bar-value">${v}%</span></div><div class="skill-bar"><div class="skill-bar-fill" data-width="${v}"></div></div></div>`).join('');
+  setTimeout(()=>{document.querySelectorAll('.skill-bar-fill').forEach(b=>b.style.width=b.dataset.width+'%');},200);
+  document.getElementById('badge-grid').innerHTML=ACHIEVEMENTS.map(a=>`<div class="badge-card ${appState.achievementsUnlocked.includes(a.id)?'unlocked':'locked'}"><div class="badge-icon">${a.icon}</div><div class="badge-name">${a.name}</div><div class="badge-desc">${a.desc}</div></div>`).join('');
+  const le=document.getElementById('session-log-entries');
+  le.innerHTML=appState.sessionLog.length?appState.sessionLog.slice(-10).reverse().map(s=>`<div class="log-entry"><div class="log-date">${s.date}</div><div class="log-detail">${s.drillsCompleted} drills · ${s.minutes}m</div><div class="log-xp">+${s.xp} XP</div></div>`).join(''):'<div class="log-empty">No sessions yet.</div>';
+}
+function loadProfile(){const p=appState.profile;document.getElementById('input-name').value=p.name||'';document.getElementById('input-age').value=p.age||'';document.getElementById('input-level').value=p.level;document.getElementById('input-hand').value=p.hand;document.getElementById('input-style').value=p.style;document.getElementById('input-sessions').value=p.sessions;document.getElementById('input-injury').value=p.injury||'';document.getElementById('input-goals').value=p.goals||'';}
+function showFormation(t){const g=document.getElementById('court-positions');g.innerHTML=(courtFormations[t]||[]).map(p=>{const fc=p.dashed?'rgba(74,250,130,.2)':p.color;return`<circle cx="${p.x}" cy="${p.y}" r="${p.r}" fill="${fc}" ${p.dashed?`stroke="${p.color}" stroke-width="2" stroke-dasharray="4 2"`:''}><animate attributeName="r" from="0" to="${p.r}" dur="0.4s" fill="freeze"/></circle>${p.label?`<text x="${p.x}" y="${p.y+p.r+16}" text-anchor="middle" fill="${p.color}" font-size="11" font-weight="600" font-family="DM Sans,sans-serif">${p.label}</text>`:''}`;}).join('');}
+
+// ═══ MODALS WITH ILLUSTRATIONS + VIDEOS ═══
+function openTM(id){
+  let t=null;Object.values(techniques).forEach(c=>{const f=c.find(x=>x.id===id);if(f)t=f;});if(!t)return;
+  const vidLinks=t.videos.map(v=>`<a class="modal-vid-link yt" href="${v.yt}" target="_blank" rel="noopener">▶ ${v.title}</a>`).join('');
+  document.getElementById('modal-body').innerHTML=`<div class="modal-hero">${makeSVG(t.id)}</div><div class="modal-pad"><h2>${t.title}</h2><div class="badge">${t.level}</div><p>${t.desc}</p><h4>Watch & Learn</h4><div class="video-links">${vidLinks}</div><h4>Step-by-Step</h4><ol class="step-list">${t.steps.map(s=>`<li>${s}</li>`).join('')}</ol><h4>Common Mistakes</h4><ul>${t.mistakes.map(m=>`<li>❌ ${m}</li>`).join('')}</ul><h4>Drills</h4><ul>${t.drills.map(d=>`<li>🎾 ${d}</li>`).join('')}</ul></div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function openTacM(id){
+  const t=tacticData.find(x=>x.id===id);if(!t)return;
+  const vidLinks=t.videos.map(v=>`<a class="modal-vid-link yt" href="${v.yt}" target="_blank" rel="noopener">▶ ${v.title}</a>`).join('');
+  document.getElementById('modal-body').innerHTML=`<div class="modal-hero">${makeSVG(t.id)}</div><div class="modal-pad"><h2>${t.title}</h2><div class="badge">${t.tag}</div>${t.content}<h4>Watch & Learn</h4><div class="video-links">${vidLinks}</div></div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function openPM(lv,idx){
+  const p=workoutPlans[lv][idx];
+  document.getElementById('modal-body').innerHTML=`<div class="modal-pad"><h2>${p.title}</h2><div class="badge">${lv} — ${p.day}</div><h4>Session</h4><ol class="step-list">${p.tasks.map(t=>`<li>${t}</li>`).join('')}</ol><h4>Watch Training Guide</h4><div class="video-links"><a class="modal-vid-link yt" href="${p.video}" target="_blank" rel="noopener">▶ Video Guide for ${p.title}</a></div><h4>Tips</h4><p>Focus on quality. Stay hydrated.</p></div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function checkAch(){const s=appState.stats,u=appState.achievementsUnlocked;const ck=(id,c)=>{if(c&&!u.includes(id))u.push(id);};ck('first-rally',s.drills>=1);ck('streak-3',s.streak>=3);ck('streak-5',s.streak>=5);ck('ace-hunter',s.drills>=50);ck('iron-core',s.sessions>=20);ck('champion',s.sessions>=10);ck('centurion',s.drills>=100);ck('grand-slam',u.length>=ACHIEVEMENTS.length-1);}
+
+// ═══ TIMER ═══
+// ═══ TIMER WITH ALARM SOUNDS ═══
+let tI=null,tS=0,tR=false;
+let selectedSound='bell';
+let audioCtx=null;
+function getAudioCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+
+function playSound(type){
+  if(type==='none')return;
+  const ctx=getAudioCtx();
+  const now=ctx.currentTime;
+  const gain=ctx.createGain();
+  gain.connect(ctx.destination);
+
+  if(type==='bell'){
+    // Bright bell — two harmonics with decay
+    [830,1245].forEach((freq,i)=>{
+      for(let r=0;r<3;r++){
+        const osc=ctx.createOscillator();const g=ctx.createGain();
+        osc.type='sine';osc.frequency.value=freq;
+        g.gain.setValueAtTime(0.35-i*0.1,now+r*0.4);
+        g.gain.exponentialRampToValueAtTime(0.001,now+r*0.4+0.5);
+        osc.connect(g);g.connect(ctx.destination);
+        osc.start(now+r*0.4);osc.stop(now+r*0.4+0.5);
+      }
+    });
+  } else if(type==='buzzer'){
+    // Harsh buzzer — sawtooth bursts
+    for(let r=0;r<4;r++){
+      const osc=ctx.createOscillator();const g=ctx.createGain();
+      osc.type='sawtooth';osc.frequency.value=220;
+      g.gain.setValueAtTime(0.3,now+r*0.2);
+      g.gain.exponentialRampToValueAtTime(0.001,now+r*0.2+0.15);
+      osc.connect(g);g.connect(ctx.destination);
+      osc.start(now+r*0.2);osc.stop(now+r*0.2+0.18);
+    }
+  } else if(type==='whistle'){
+    // Referee whistle — frequency sweep up then hold
+    const osc=ctx.createOscillator();const g=ctx.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(1800,now);
+    osc.frequency.linearRampToValueAtTime(2800,now+0.1);
+    osc.frequency.setValueAtTime(2800,now+0.1);
+    g.gain.setValueAtTime(0.4,now);
+    g.gain.setValueAtTime(0.4,now+0.6);
+    g.gain.exponentialRampToValueAtTime(0.001,now+1.0);
+    osc.connect(g);g.connect(ctx.destination);
+    osc.start(now);osc.stop(now+1.0);
+    // Second blast
+    const o2=ctx.createOscillator();const g2=ctx.createGain();
+    o2.type='sine';o2.frequency.setValueAtTime(2600,now+1.1);o2.frequency.linearRampToValueAtTime(3000,now+1.2);o2.frequency.setValueAtTime(3000,now+1.2);
+    g2.gain.setValueAtTime(0.35,now+1.1);g2.gain.setValueAtTime(0.35,now+1.5);g2.gain.exponentialRampToValueAtTime(0.001,now+1.8);
+    o2.connect(g2);g2.connect(ctx.destination);o2.start(now+1.1);o2.stop(now+1.8);
+  } else if(type==='chime'){
+    // Musical chime — ascending notes
+    [523,659,784,1047].forEach((freq,i)=>{
+      const osc=ctx.createOscillator();const g=ctx.createGain();
+      osc.type='sine';osc.frequency.value=freq;
+      g.gain.setValueAtTime(0.3,now+i*0.18);
+      g.gain.exponentialRampToValueAtTime(0.001,now+i*0.18+0.6);
+      osc.connect(g);g.connect(ctx.destination);
+      osc.start(now+i*0.18);osc.stop(now+i*0.18+0.65);
+    });
+  } else if(type==='rally'){
+    // Tennis ball bounce rhythm — percussive pops
+    for(let r=0;r<5;r++){
+      const osc=ctx.createOscillator();const g=ctx.createGain();
+      const nz=ctx.createOscillator();const ng=ctx.createGain();
+      // Thump
+      osc.type='sine';osc.frequency.setValueAtTime(300-r*30,now+r*0.15);
+      osc.frequency.exponentialRampToValueAtTime(80,now+r*0.15+0.08);
+      g.gain.setValueAtTime(0.4,now+r*0.15);
+      g.gain.exponentialRampToValueAtTime(0.001,now+r*0.15+0.1);
+      osc.connect(g);g.connect(ctx.destination);
+      osc.start(now+r*0.15);osc.stop(now+r*0.15+0.12);
+      // Click
+      nz.type='square';nz.frequency.value=1500+r*200;
+      ng.gain.setValueAtTime(0.08,now+r*0.15);
+      ng.gain.exponentialRampToValueAtTime(0.001,now+r*0.15+0.03);
+      nz.connect(ng);ng.connect(ctx.destination);
+      nz.start(now+r*0.15);nz.stop(now+r*0.15+0.05);
+    }
+    // Final cheer tone
+    const fin=ctx.createOscillator();const fg=ctx.createGain();
+    fin.type='triangle';fin.frequency.value=880;
+    fg.gain.setValueAtTime(0.25,now+0.9);fg.gain.exponentialRampToValueAtTime(0.001,now+1.5);
+    fin.connect(fg);fg.connect(ctx.destination);fin.start(now+0.9);fin.stop(now+1.5);
+  }
+}
+
+function setT(s){clearInterval(tI);tS=s;tR=false;uTD();}
+function uTD(){document.getElementById('timer-display').textContent=String(Math.floor(tS/60)).padStart(2,'0')+':'+String(tS%60).padStart(2,'0');}
+function startT(){if(tR)return;if(tS<=0)tS=60;tR=true;tI=setInterval(()=>{tS--;uTD();if(tS<=0){pauseT();playSound(selectedSound);showToast('Timer done!');}},1000);}
+function pauseT(){clearInterval(tI);tR=false;}
+function resetT(){pauseT();tS=0;uTD();}
+
+// ═══ PDF ═══
+// ═══ SUMMARY REPORT WITH RECOMMENDATIONS ═══
+function getRecommendations(){
+  const sk=appState.skills,s=appState.stats,p=appState.profile;const recs=[];
+  const sorted=Object.entries(sk).sort((a,b)=>a[1]-b[1]);
+  const weakest=sorted.slice(0,3),strongest=sorted.slice(-2);
+  const sn={forehand:'Forehand',backhand:'Backhand',serve:'Serve',volley:'Volley',footwork:'Footwork',fitness:'Fitness',tactics:'Tactics',mental:'Mental Game'};
+  const tips={forehand:'Focus on cross-court consistency drills. Practice 50-ball rally targets.',backhand:'Dedicate 15 min/session to backhand feeds. Wall rally drills build muscle memory.',serve:'Practice toss placement (20 reps). Work flat serve targets: T, wide, body.',volley:'Spend 10 min at net each session. Approach + volley + overhead combos.',footwork:'Add agility ladder drills. Practice split steps before every shot.',fitness:'Add 2 off-court sessions/week. Core stability and leg power focus.',tactics:'Study point construction. Practice serve+1 plans.',mental:'Use reset routine between points. Positive self-talk. Process over outcome.'};
+  weakest.forEach(([k,v])=>{recs.push({skill:sn[k],level:v,tip:tips[k]||'Continue practicing regularly.'});});
+  const general=[];
+  if(s.sessions<5)general.push('Build consistency — train at least 3 times per week.');
+  if(s.streak<3)general.push('Work on building a training streak for momentum.');
+  if(sk.fitness<40)general.push('Fitness needs attention — add off-court conditioning.');
+  if(sk.serve<40&&p.level!=='beginner')general.push('Serve is below your level — dedicate one session/week to serve practice.');
+  if(sk.mental<35)general.push('Mental game is your hidden advantage — try visualization exercises.');
+  if(s.sessions>=10)general.push('Great volume! Add match play to test skills under pressure.');
+  if(strongest.length)general.push('Strongest: '+strongest.map(([k])=>sn[k]).join(' & ')+' — use as weapons in matches.');
+  if(!general.length)general.push('Keep up the consistent training. Focus on weak areas to round out your game.');
+  return{recs,general,weakest,strongest};
+}
+function renderSummaryReport(){
+  const r=getRecommendations(),s=appState.stats,p=appState.profile,sk=appState.skills;
+  const sn={forehand:'Forehand',backhand:'Backhand',serve:'Serve',volley:'Volley',footwork:'Footwork',fitness:'Fitness',tactics:'Tactics',mental:'Mental Game'};
+  const el=document.getElementById('summary-report');el.style.display='block';
+  el.innerHTML=`<div class="summary-box"><h3>TRAINING SUMMARY REPORT</h3>
+    <div class="summary-section"><h4>Player Overview</h4>
+    <p><strong>${p.name}</strong> · Age ${p.age} · ${(p.level||'').charAt(0).toUpperCase()+(p.level||'').slice(1)} · ${(p.style||'').replace(/-/g,' ')}</p>
+    <p>Sessions: ${s.sessions} · Hours: ${s.hours.toFixed(1)} · Drills: ${s.drills} · XP: ${s.xp} · Streak: ${s.streak}d</p>
+    ${p.goals?'<p>Goals: '+p.goals+'</p>':''}${p.injury?'<p>Notes: '+p.injury+'</p>':''}</div>
+    <div class="summary-section"><h4>Skill Assessment</h4>
+    ${Object.entries(sk).map(([k,v])=>'<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="width:70px;font-size:11px;color:var(--t2)">'+sn[k]+'</span><div style="flex:1;height:6px;background:var(--bd);border-radius:3px;overflow:hidden"><div style="height:100%;width:'+v+'%;background:'+(v<35?'var(--rd)':v<60?'var(--or)':'var(--ac)')+';border-radius:3px"></div></div><span style="font-size:11px;font-weight:600;color:'+(v<35?'var(--rd)':v<60?'var(--or)':'var(--ac)')+'">'+v+'%</span></div>').join('')}</div>
+    <div class="summary-section"><h4>Areas for Improvement</h4>
+    ${r.recs.map(rc=>'<div class="rec-card"><strong>'+rc.skill+' ('+rc.level+'%)</strong><p>'+rc.tip+'</p></div>').join('')}</div>
+    <div class="summary-section"><h4>Recommendations</h4><ul>${r.general.map(g=>'<li>'+g+'</li>').join('')}</ul></div>
+    <div class="btn-row" style="margin-top:16px"><button class="btn-primary" id="btn-pdf-from-summary">DOWNLOAD PDF REPORT</button></div></div>`;
+  document.getElementById('btn-pdf-from-summary').addEventListener('click',genPDF);
+  el.scrollIntoView({behavior:'smooth'});
+}
+
+function genPDF(){
+  const{jsPDF}=window.jspdf;const doc=new jsPDF('p','mm','a4');const W=doc.internal.pageSize.getWidth();
+  const p=appState.profile,s=appState.stats,sk=appState.skills;let y=20;
+  doc.setFillColor(10,14,13);doc.rect(0,0,W,44,'F');
+  doc.setTextColor(74,250,130);doc.setFontSize(22);doc.setFont('helvetica','bold');doc.text('AI TENNIS TRAINER PRO',W/2,y,{align:'center'});y+=10;
+  doc.setFontSize(12);doc.setTextColor(143,168,152);doc.text('Training Progress Report',W/2,y,{align:'center'});y+=8;
+  doc.setFontSize(9);doc.text(new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'}),W/2,y,{align:'center'});y+=18;
+  doc.setTextColor(40,40,40);doc.setFontSize(14);doc.setFont('helvetica','bold');doc.text('Player Profile',15,y);y+=8;
+  doc.setFontSize(10);doc.setFont('helvetica','normal');
+  [`Name: ${p.name}  Age: ${p.age}  Level: ${(p.level||'').toUpperCase()}`,`Hand: ${p.hand}  Style: ${(p.style||'').replace(/-/g,' ')}  Goal: ${p.sessions}/week`,p.goals?'Goals: '+p.goals:''].filter(Boolean).forEach(l=>{doc.text(l,15,y);y+=6;});y+=6;
+  doc.setFontSize(14);doc.setFont('helvetica','bold');doc.text('Stats',15,y);y+=8;
+  doc.setFillColor(240,248,243);doc.roundedRect(15,y-4,W-30,28,3,3,'F');
+  const col=(W-30)/5;[{l:'Sessions',v:s.sessions},{l:'Hours',v:s.hours.toFixed(1)},{l:'Streak',v:s.streak+'d'},{l:'Drills',v:s.drills},{l:'XP',v:s.xp}].forEach((it,i)=>{const x=15+col*i+col/2;doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(44,184,90);doc.text(String(it.v),x,y+8,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100,100,100);doc.text(it.l,x,y+16,{align:'center'});});y+=34;
+  doc.setTextColor(40,40,40);doc.setFontSize(14);doc.setFont('helvetica','bold');doc.text('Skills',15,y);y+=8;
+  const sn={forehand:'Forehand',backhand:'Backhand',serve:'Serve',volley:'Volley',footwork:'Footwork',fitness:'Fitness',tactics:'Tactics',mental:'Mental'};
+  Object.entries(sk).forEach(([k,v])=>{doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(60,60,60);doc.text(sn[k],15,y+3);doc.text(v+'%',W-20,y+3,{align:'right'});doc.setFillColor(220,230,222);doc.roundedRect(55,y-1,100,5,2,2,'F');doc.setFillColor(44,184,90);doc.roundedRect(55,y-1,v,5,2,2,'F');y+=9;});y+=6;
+  if(y>240){doc.addPage();y=20;}
+  doc.setFontSize(14);doc.setFont('helvetica','bold');doc.setTextColor(40,40,40);doc.text('Achievements',15,y);y+=8;
+  doc.setFontSize(9);doc.setFont('helvetica','normal');
+  ACHIEVEMENTS.forEach(a=>{const u=appState.achievementsUnlocked.includes(a.id);doc.setTextColor(u?44:160,u?184:160,u?90:160);doc.text(`${u?'[x]':'[ ]'} ${a.name} — ${a.desc}`,15,y);y+=6;if(y>275){doc.addPage();y=20;}});
+  if(appState.sessionLog.length){y+=4;if(y>230){doc.addPage();y=20;}doc.setFontSize(14);doc.setFont('helvetica','bold');doc.setTextColor(40,40,40);doc.text('Sessions',15,y);y+=8;doc.setFontSize(9);doc.setFont('helvetica','normal');appState.sessionLog.slice(-15).reverse().forEach(se=>{doc.setTextColor(44,184,90);doc.text(se.date,15,y);doc.setTextColor(80,80,80);doc.text(`${se.drillsCompleted} drills | ${se.minutes}m | +${se.xp} XP`,50,y);y+=6;if(y>275){doc.addPage();y=20;}});}
+  // Recommendations
+  const rcm=getRecommendations();
+  y+=4;if(y>220){doc.addPage();y=20;}
+  doc.setFontSize(14);doc.setFont('helvetica','bold');doc.setTextColor(40,40,40);doc.text('Recommendations',15,y);y+=8;
+  doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(200,100,24);doc.text('Areas to Improve:',15,y);y+=6;
+  rcm.recs.forEach(r=>{doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(60,60,60);doc.text(r.skill+' ('+r.level+'%)',15,y);y+=5;doc.setFont('helvetica','normal');doc.setTextColor(80,80,80);const lines=doc.splitTextToSize(r.tip,W-30);lines.forEach(l=>{doc.text(l,15,y);y+=5;});y+=3;if(y>275){doc.addPage();y=20;}});
+  y+=2;doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(44,184,90);doc.text('General Advice:',15,y);y+=6;
+  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(60,60,60);
+  rcm.general.forEach(g=>{const lines=doc.splitTextToSize('• '+g,W-30);lines.forEach(l=>{doc.text(l,15,y);y+=5;});if(y>275){doc.addPage();y=20;}});
+  doc.setFontSize(7);doc.setTextColor(160,160,160);doc.text('AI Tennis Trainer Pro — Produced by D. Chan, 2026',W/2,290,{align:'center'});
+  doc.save('Tennis_Report.pdf');showToast('PDF downloaded!');
+}
+
+// ═══ LIVE CLOCK ═══
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock-time').textContent=now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+  document.getElementById('clock-date').textContent=now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+}
+setInterval(updateClock,1000);updateClock();
+
+// ═══ THEME TOGGLE ═══
+let isDark=true;
+function applyTheme(dark){isDark=dark;document.body.classList.toggle('light',!dark);try{if(window.storage)window.storage.set('tennis-theme',dark?'dark':'light');}catch(e){}}
+async function loadTheme(){try{if(window.storage){const r=await window.storage.get('tennis-theme');if(r&&r.value==='light'){isDark=false;applyTheme(false);}}}catch(e){}}
+
+// ═══ CALENDAR ═══
+let calYear,calMonth;
+function initCalendar(){const n=new Date();calYear=n.getFullYear();calMonth=n.getMonth();renderCalendar();}
+function renderCalendar(){
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-title').textContent=months[calMonth]+' '+calYear;
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const startDay=(firstDay===0?6:firstDay-1);
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const daysInPrev=new Date(calYear,calMonth,0).getDate();
+  const today=new Date();const isThisMonth=today.getFullYear()===calYear&&today.getMonth()===calMonth;
+  const sessionDates=new Set((appState.sessionLog||[]).map(s=>s.fullDate).filter(Boolean));
+  let html='';
+  for(let i=0;i<startDay;i++){const d=daysInPrev-startDay+1+i;html+=`<div class="cal-day empty other-month">${d}</div>`;}
+  for(let d=1;d<=daysInMonth;d++){
+    const dateStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday=isThisMonth&&d===today.getDate();
+    const hasSession=sessionDates.has(dateStr);
+    html+=`<div class="cal-day${isToday?' today':''}${hasSession?' has-session':''}" data-date="${dateStr}">${d}</div>`;
+  }
+  const totalCells=startDay+daysInMonth;const remaining=(7-totalCells%7)%7;
+  for(let i=1;i<=remaining;i++){html+=`<div class="cal-day empty other-month">${i}</div>`;}
+  document.getElementById('cal-days').innerHTML=html;
+  // Monthly summary
+  const monthSessions=(appState.sessionLog||[]).filter(s=>{if(!s.fullDate)return false;return s.fullDate.startsWith(`${calYear}-${String(calMonth+1).padStart(2,'0')}`);});
+  const totalMin=monthSessions.reduce((a,s)=>a+s.minutes,0);
+  const totalXP=monthSessions.reduce((a,s)=>a+s.xp,0);
+  document.getElementById('cal-summary').innerHTML=`<div class="cal-stat"><div class="cal-stat-val">${monthSessions.length}</div><div class="cal-stat-lbl">Sessions this month</div></div><div class="cal-stat"><div class="cal-stat-val">${totalMin}</div><div class="cal-stat-lbl">Minutes trained</div></div><div class="cal-stat"><div class="cal-stat-val">${totalXP}</div><div class="cal-stat-lbl">XP earned</div></div>`;
+}
+
+// ═══ STOPWATCH ═══
+let swInterval=null,swMs=0,swRunning=false,swLaps=[];
+function updateSW(){
+  const m=Math.floor(swMs/60000),s=Math.floor((swMs%60000)/1000),ms=Math.floor((swMs%1000)/100);
+  document.getElementById('sw-display').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+ms;
+}
+function startSW(){if(swRunning)return;swRunning=true;const t0=Date.now()-swMs;swInterval=setInterval(()=>{swMs=Date.now()-t0;updateSW();},50);}
+function stopSW(){clearInterval(swInterval);swRunning=false;}
+function resetSW(){stopSW();swMs=0;swLaps=[];updateSW();document.getElementById('sw-laps').innerHTML='';}
+function lapSW(){if(!swRunning)return;swLaps.push(swMs);const m=Math.floor(swMs/60000),s=Math.floor((swMs%60000)/1000),ms=Math.floor((swMs%1000)/100);
+  document.getElementById('sw-laps').innerHTML=swLaps.map((l,i)=>{const lm=Math.floor(l/60000),ls=Math.floor((l%60000)/1000),lms=Math.floor((l%1000)/100);return`<div class="sw-lap"><span>Lap ${i+1}</span><span>${String(lm).padStart(2,'0')}:${String(ls).padStart(2,'0')}.${lms}</span></div>`;}).join('');}
+
+// ═══ SAVE ALL DATA TO HTML FILE ═══
+function saveToFile(){
+  // Get the full HTML source
+  let html=document.documentElement.outerHTML;
+  // We need the DOCTYPE too
+  html='<!DOCTYPE html>\n<html'+html.substring(5);
+  
+  // Build a serializable state (todayDrills needs special handling since DEFAULT_STATE uses JSON.parse(JSON.stringify(DEFAULT_DRILLS)))
+  const stateToSave=JSON.parse(JSON.stringify(appState));
+  
+  // Build the replacement DEFAULT_STATE line with current data baked in
+  // We serialize todayDrills directly instead of referencing DEFAULT_DRILLS
+  const newDefaultState='/*__SAVED_STATE_START__*/const DEFAULT_STATE='+JSON.stringify(stateToSave)+';/*__SAVED_STATE_END__*/';
+  
+  // Replace between markers
+  const startMarker='/*__SAVED_STATE_START__*/';
+  const endMarker='/*__SAVED_STATE_END__*/';
+  const startIdx=html.indexOf(startMarker);
+  const endIdx=html.indexOf(endMarker)+endMarker.length;
+  
+  if(startIdx!==-1&&endIdx>startIdx){
+    html=html.substring(0,startIdx)+newDefaultState+html.substring(endIdx);
+  }
+  
+  // Create download
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  const dateStr=new Date().toISOString().slice(0,10);
+  a.download='Tennis_Trainer_'+dateStr+'.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('File saved! Open the downloaded HTML next time.');
+}
+
+// ═══ EVENTS ═══
+function initEv(){
+  document.getElementById('nav-links').addEventListener('click',e=>{const l=e.target.closest('.nav-link');if(!l)return;document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));l.classList.add('active');document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById('sec-'+l.dataset.section).classList.add('active');if(l.dataset.section==='progress')renderProgress();window.scrollTo(0,0);});
+  document.getElementById('btn-undo').addEventListener('click',undo);
+  document.getElementById('btn-redo').addEventListener('click',redo);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('modal-overlay').classList.remove('open');if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!e.shiftKey){e.preventDefault();undo();}if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.key==='z'&&e.shiftKey))){e.preventDefault();redo();}});
+  document.getElementById('modal-overlay').addEventListener('click',e=>{if(e.target===document.getElementById('modal-overlay'))document.getElementById('modal-overlay').classList.remove('open');});
+  document.getElementById('modal-close-btn').addEventListener('click',()=>document.getElementById('modal-overlay').classList.remove('open'));
+  // Theme toggle
+  document.getElementById('theme-toggle').addEventListener('click',()=>{isDark=!isDark;applyTheme(isDark);});
+  // Calendar nav
+  document.getElementById('cal-prev').addEventListener('click',()=>{calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCalendar();});
+  document.getElementById('cal-next').addEventListener('click',()=>{calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderCalendar();});
+  // Calendar day click
+  document.getElementById('cal-days').addEventListener('click',e=>{const d=e.target.closest('.cal-day');if(!d||d.classList.contains('empty'))return;
+    document.querySelectorAll('.cal-day.selected').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');
+    const dateStr=d.dataset.date;const sessions=(appState.sessionLog||[]).filter(s=>s.fullDate===dateStr);
+    if(sessions.length){showToast(`${dateStr}: ${sessions.length} session(s), ${sessions.reduce((a,s)=>a+s.minutes,0)} min`);}
+  });
+  // Drills
+  document.getElementById('today-drills').addEventListener('click',e=>{
+    const chk=e.target.closest('.drill-check');if(chk){const i=+chk.dataset.drillIdx;if(!isNaN(i)){pushUndo('Toggle drill');appState.todayDrills[i].done=!appState.todayDrills[i].done;saveS();renderDrills();}return;}
+    const del=e.target.closest('.drill-del');if(del){const i=+del.dataset.delIdx;if(!isNaN(i)){pushUndo('Remove drill');appState.todayDrills.splice(i,1);saveS();renderDrills();}return;}
+    if(e.target.id==='btn-add-drill'){const nm=document.getElementById('new-drill-name'),du=document.getElementById('new-drill-dur');const n=nm.value.trim();if(!n)return;pushUndo('Add drill');appState.todayDrills.push({name:n,duration:(du.value||'10')+' min',done:false});saveS();renderDrills();}
+  });
+  document.getElementById('today-drills').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='new-drill-name'){const b=document.getElementById('btn-add-drill');if(b)b.click();}});
+  // Countdown timer
+  document.getElementById('timer-controls').addEventListener('click',e=>{const b=e.target.closest('.timer-btn');if(!b)return;if(b.dataset.action==='start')startT();else if(b.dataset.action==='pause')pauseT();else resetT();});
+  document.getElementById('preset-btns').addEventListener('click',e=>{const b=e.target.closest('.preset-btn');if(b)setT(+b.dataset.seconds);});
+  // Sound selector — click to select and preview
+  document.getElementById('sound-options').addEventListener('click',e=>{const b=e.target.closest('.sound-btn');if(!b)return;
+    document.querySelectorAll('.sound-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+    selectedSound=b.dataset.sound;playSound(selectedSound);
+  });
+  // Stopwatch
+  document.getElementById('sw-controls').addEventListener('click',e=>{const b=e.target.closest('.timer-btn');if(!b)return;if(b.dataset.action==='sw-start'){swRunning?stopSW():startSW();}else if(b.dataset.action==='sw-lap')lapSW();else if(b.dataset.action==='sw-reset')resetSW();});
+  // Complete session — now also stores fullDate for calendar
+  document.getElementById('btn-complete-session').addEventListener('click',()=>{
+    const done=appState.todayDrills.filter(d=>d.done).length;if(!done){showToast('Complete a drill first!');return;}
+    pushUndo('Complete session');const min=done*12,xp=done*35;
+    const now=new Date();const fullDate=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    appState.stats.sessions++;appState.stats.hours+=min/60;appState.stats.drills+=done;appState.stats.xp+=xp;appState.stats.streak++;appState.stats.weeklyCompleted++;
+    appState.weeklyMinutes[(now.getDay()+6)%7]+=min;
+    Object.keys(appState.skills).forEach(k=>{appState.skills[k]=Math.min(100,appState.skills[k]+Math.floor(Math.random()*3)+1);});
+    appState.sessionLog.push({date:now.toLocaleDateString('en-US',{month:'short',day:'numeric'}),fullDate,drillsCompleted:done,minutes:min,xp});
+    checkAch();appState.todayDrills=JSON.parse(JSON.stringify(DEFAULT_DRILLS));saveS();refreshAll();renderCalendar();showToast(`+${xp} XP!`);
+  });
+  ['technique-tabs','workout-tabs'].forEach(id=>{document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('.tab-btn');if(!b)return;const p=b.closest('.section');p.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');p.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));document.getElementById('tab-'+b.dataset.tab).classList.add('active');});});
+  ['stroke-cards','serve-cards','net-cards'].forEach(id=>{document.getElementById(id).addEventListener('click',e=>{const c=e.target.closest('.card');if(c&&c.dataset.technique)openTM(c.dataset.technique);});});
+  document.getElementById('tactic-cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(c&&c.dataset.tactic)openTacM(c.dataset.tactic);});
+  document.querySelectorAll('.plan-grid').forEach(g=>{g.addEventListener('click',e=>{const d=e.target.closest('.plan-day');if(d)openPM(d.dataset.planLevel,+d.dataset.planDay);});});
+  document.getElementById('court-controls').addEventListener('click',e=>{const b=e.target.closest('.court-btn');if(!b)return;document.querySelectorAll('.court-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');showFormation(b.dataset.formation);});
+  document.getElementById('btn-save-profile').addEventListener('click',()=>{pushUndo('Save profile');appState.profile={name:document.getElementById('input-name').value||'Player',age:+document.getElementById('input-age').value||28,level:document.getElementById('input-level').value,hand:document.getElementById('input-hand').value,style:document.getElementById('input-style').value,sessions:+document.getElementById('input-sessions').value||3,injury:document.getElementById('input-injury').value,goals:document.getElementById('input-goals').value};saveS();renderDash();showToast('Profile saved!');});
+  // Cancel — revert form to last saved state
+  document.getElementById('btn-cancel-profile').addEventListener('click',()=>{loadProfile();showToast('Changes cancelled');});
+  // Review Summary with recommendations
+  document.getElementById('btn-review-summary').addEventListener('click',()=>{renderSummaryReport();});
+  // Calendar toggle
+  document.getElementById('cal-toggle').addEventListener('click',()=>{const body=document.getElementById('cal-body');const cont=document.getElementById('calendar-container');if(body.style.display==='none'){body.style.display='';cont.classList.add('cal-expanded');}else{body.style.display='none';cont.classList.remove('cal-expanded');}});
+  document.getElementById('btn-reset-data').addEventListener('click',()=>{if(!confirm('Reset ALL data?'))return;pushUndo('Reset');appState=JSON.parse(JSON.stringify(DEFAULT_STATE));undoStack=[];redoStack=[];updateUB();saveS();refreshAll();renderCalendar();showToast('Data reset');});
+  document.getElementById('btn-download-pdf').addEventListener('click',genPDF);
+  // Save to File buttons (all 3 locations)
+  ['btn-save-file-dash','btn-save-file-profile','btn-save-file-progress'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.addEventListener('click',saveToFile);
+  });
+}
+
+// ═══ INIT ═══
+async function init(){await loadS();await loadTheme();renderTCards();renderTacCards();renderWPlans();refreshAll();initCalendar();showFormation('baseline');initEv();updateUB();}
+init();
+</script>
+</body>
+</html>
